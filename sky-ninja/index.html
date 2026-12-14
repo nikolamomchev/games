@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Sky Ninja — Games with Maxim</title>
+  <style>
+    :root {
+      --bg: #081229;
+      --panel: rgba(15, 23, 42, 0.88);
+      --border: rgba(56, 189, 248, 0.35);
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --pink: #f472b6;
+      --green: #4ade80;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    .shell {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem;
+      gap: 0.5rem;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.45rem 0.75rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      font-size: 0.88rem;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-link, .icon-btn {
+      color: var(--text);
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 0.55rem;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .nav-link:hover, .icon-btn:hover {
+      background: rgba(56, 189, 248, 0.24);
+    }
+
+    .icon-btn.active {
+      background: rgba(56, 189, 248, 0.28);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      flex: 1;
+      max-height: 580px;
+      border-radius: 1rem;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+      background: #0c4a6e;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: absolute;
+      top: 0.7rem;
+      left: 0.85rem;
+      right: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 0.35rem 0.8rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .hud-group {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .dash-bar-wrap {
+      position: absolute;
+      bottom: 0.75rem;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .dash-meter {
+      width: 72px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+    }
+
+    .dash-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #38bdf8, #f472b6);
+      transition: width 0.06s linear;
+    }
+
+    /* Touch controls */
+    .touch-controls {
+      position: absolute;
+      inset: auto 0 0.75rem 0;
+      padding: 0 0.9rem;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .touch-controls.visible {
+      display: flex;
+    }
+
+    .touch-pad {
+      display: flex;
+      gap: 0.6rem;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 23, 42, 0.65);
+      color: #ffffff;
+      font-size: 1.25rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .touch-btn.jump {
+      background: rgba(56, 189, 248, 0.55);
+      border-color: #7dd3fc;
+      width: 68px;
+      height: 68px;
+      font-size: 0.85rem;
+    }
+
+    .touch-btn.dash {
+      background: rgba(244, 114, 182, 0.55);
+      border-color: #f9a8d4;
+      font-size: 0.8rem;
+    }
+
+    .touch-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 18, 41, 0.82);
+      backdrop-filter: blur(7px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1.5rem;
+      gap: 0.9rem;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h1 {
+      font-size: clamp(2rem, 5vw, 2.9rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 0%, #7dd3fc 50%, #f472b6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .overlay p {
+      max-width: 480px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      font-size: 0.96rem;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.55rem;
+      max-width: 560px;
+    }
+
+    .ctrl-chip {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 0.65rem;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.82rem;
+    }
+
+    .ctrl-chip strong {
+      color: var(--accent);
+    }
+
+    .level-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+      max-width: 540px;
+    }
+
+    .lvl-btn {
+      min-width: 92px;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.8rem;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .lvl-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--pink);
+    }
+
+    .lvl-btn .stars {
+      font-size: 0.78rem;
+      color: var(--gold);
+    }
+
+    .btn-primary {
+      border: none;
+      border-radius: 0.9rem;
+      padding: 0.85rem 1.9rem;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #06101f;
+      background: linear-gradient(135deg, #38bdf8, #f472b6);
+      box-shadow: 0 8px 25px rgba(56, 189, 248, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-secondary {
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 0.9rem;
+      padding: 0.85rem 1.4rem;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <div class="topbar-left">
+        <a class="nav-link" href="../">&larr; Arcade</a>
+        <strong>Sky Ninja</strong>
+      </div>
+      <div class="topbar-right">
+        <button id="levels-btn" class="icon-btn" type="button">Levels</button>
+        <button id="restart-lvl-btn" class="icon-btn" type="button" title="Restart Level (R)">Restart</button>
+        <button id="touch-btn" class="icon-btn" type="button" title="Toggle On-Screen Buttons">Touch Pad</button>
+        <button id="sound-btn" class="icon-btn active" type="button" title="Toggle Sound (M)">SFX: ON</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap" id="stage-wrap">
+      <canvas id="game"></canvas>
+
+      <div class="hud">
+        <div class="hud-group">
+          <div class="hud-pill" id="level-el">Level 1: Cloud Meadow</div>
+          <div class="hud-pill" id="coins-el">🪙 0</div>
+          <div class="hud-pill" id="stars-el">⭐ 0 / 3</div>
+        </div>
+        <div class="hud-group">
+          <div class="hud-pill" id="timer-el">0.0s</div>
+        </div>
+      </div>
+
+      <div class="dash-bar-wrap">
+        <span>AIR DASH</span>
+        <div class="dash-meter"><div class="dash-fill" id="dash-fill"></div></div>
+      </div>
+
+      <div class="touch-controls" id="touch-controls">
+        <div class="touch-pad">
+          <button class="touch-btn" id="btn-left" type="button" aria-label="Move Left">&larr;</button>
+          <button class="touch-btn" id="btn-right" type="button" aria-label="Move Right">&rarr;</button>
+        </div>
+        <div class="touch-pad">
+          <button class="touch-btn dash" id="btn-dash" type="button">DASH</button>
+          <button class="touch-btn jump" id="btn-jump" type="button">JUMP</button>
+        </div>
+      </div>
+
+      <!-- Start / Level Select Overlay -->
+      <div class="overlay" id="menu-overlay">
+        <h1>SKY NINJA</h1>
+        <p>Leap across floating sky islands, chain double jumps and air dashes, bounce off spring pads, and reach the finish flag!</p>
+        <div class="controls-row">
+          <div class="ctrl-chip"><strong>Move:</strong> Arrows / A D</div>
+          <div class="ctrl-chip"><strong>Jump &amp; Double Jump:</strong> Space / W / &uarr;</div>
+          <div class="ctrl-chip"><strong>Air Dash:</strong> Shift / K / E</div>
+        </div>
+        <div class="level-grid" id="level-grid"></div>
+        <button class="btn-primary" id="play-btn" type="button">Start Parkour!</button>
+      </div>
+
+      <!-- Level Complete Overlay -->
+      <div class="overlay hidden" id="win-overlay">
+        <h1 id="win-title">LEVEL CLEAR!</h1>
+        <p id="win-stats">Awesome parkour, Maxim!</p>
+        <div class="btn-row">
+          <button class="btn-secondary" id="replay-btn" type="button">Replay</button>
+          <button class="btn-primary" id="next-btn" type="button">Next Level &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+
+      const levelEl = document.getElementById('level-el');
+      const coinsEl = document.getElementById('coins-el');
+      const starsEl = document.getElementById('stars-el');
+      const timerEl = document.getElementById('timer-el');
+      const dashFill = document.getElementById('dash-fill');
+
+      const menuOverlay = document.getElementById('menu-overlay');
+      const winOverlay = document.getElementById('win-overlay');
+      const winTitle = document.getElementById('win-title');
+      const winStats = document.getElementById('win-stats');
+      const levelGrid = document.getElementById('level-grid');
+      const nextBtn = document.getElementById('next-btn');
+
+      const touchControls = document.getElementById('touch-controls');
+      const touchBtn = document.getElementById('touch-btn');
+      const soundBtn = document.getElementById('sound-btn');
+
+      const W = 960;
+      const H = 560;
+      canvas.width = W;
+      canvas.height = H;
+
+      // Audio synth
+      let audioCtx = null;
+      let soundOn = true;
+
+      function ensureAudio() {
+        if (!soundOn) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function tone(f1, f2, dur, type = 'sine', vol = 0.08) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f1, ac.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), ac.currentTime + dur);
+        gain.gain.setValueAtTime(vol, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start();
+        osc.stop(ac.currentTime + dur);
+      }
+
+      const sfx = {
+        jump: () => tone(300, 560, 0.12, 'triangle', 0.09),
+        djump: () => tone(460, 880, 0.14, 'sine', 0.1),
+        dash: () => tone(780, 260, 0.14, 'sawtooth', 0.07),
+        bounce: () => tone(240, 920, 0.22, 'sine', 0.12),
+        coin: () => tone(880, 1320, 0.09, 'sine', 0.08),
+        star: () => {
+          tone(660, 990, 0.12, 'triangle', 0.1);
+          setTimeout(() => tone(990, 1480, 0.18, 'triangle', 0.1), 90);
+        },
+        checkpoint: () => {
+          tone(520, 780, 0.12, 'sine', 0.09);
+          setTimeout(() => tone(780, 1040, 0.15, 'sine', 0.09), 100);
+        },
+        fall: () => tone(260, 90, 0.28, 'sawtooth', 0.09),
+        win: () => {
+          [523, 659, 784, 1046].forEach((n, i) => {
+            setTimeout(() => tone(n, n * 1.02, 0.18, 'triangle', 0.11), i * 95);
+          });
+        }
+      };
+
+      // Saved progress
+      function loadProgress() {
+        try {
+          return JSON.parse(localStorage.getItem('skyNinjaProgress') || '{}');
+        } catch {
+          return {};
+        }
+      }
+      function saveProgress(p) {
+        localStorage.setItem('skyNinjaProgress', JSON.stringify(p));
+      }
+      let progress = loadProgress();
+      if (!progress.stars) progress.stars = {};
+
+      // 5 Handcrafted Floating Sky Island Levels
+      // Coordinates: y=0 top, y=560 bottom; fall limit is y > 720
+      const LEVELS = [
+        {
+          name: 'Cloud Meadow',
+          sky: ['#38bdf8', '#bae6fd', '#fef08a'],
+          rainbow: true,
+          spawn: { x: 90, y: 360 },
+          platforms: [
+            { x: 20, y: 420, w: 220, h: 42 },
+            { x: 310, y: 390, w: 150, h: 36 },
+            { x: 530, y: 340, w: 150, h: 36 },
+            { x: 760, y: 360, w: 160, h: 36 },
+            { x: 1000, y: 300, w: 140, h: 36 },
+            { x: 1210, y: 390, w: 170, h: 38, bounce: { x: 1265, w: 60 } },
+            { x: 1450, y: 210, w: 170, h: 36 },
+            { x: 1700, y: 260, w: 160, h: 36 },
+            { x: 1940, y: 220, w: 230, h: 42 }
+          ],
+          checkpoints: [{ x: 1065, y: 300 }],
+          coins: [
+            [355, 345], [395, 345], [575, 295], [620, 295],
+            [820, 310], [860, 310], [1295, 260], [1295, 210],
+            [1510, 165], [1555, 165], [1760, 215], [1805, 215]
+          ],
+          stars: [
+            [605, 235],
+            [1295, 135],
+            [1785, 145]
+          ],
+          flag: { x: 2100, y: 220 }
+        },
+        {
+          name: 'Spring Valley',
+          sky: ['#0ea5e9', '#7dd3fc', '#fde68a'],
+          rainbow: true,
+          spawn: { x: 80, y: 380 },
+          platforms: [
+            { x: 20, y: 440, w: 190, h: 40 },
+            { x: 280, y: 420, w: 150, h: 36, bounce: { x: 325, w: 60 } },
+            { x: 500, y: 230, w: 150, h: 36 },
+            { x: 740, y: 280, w: 140, h: 36 },
+            { x: 960, y: 390, w: 150, h: 36, bounce: { x: 1005, w: 60 } },
+            { x: 1180, y: 200, w: 170, h: 36 },
+            { x: 1440, y: 300, w: 140, h: 36, bounce: { x: 1480, w: 60 } },
+            { x: 1660, y: 150, w: 160, h: 36 },
+            { x: 1920, y: 240, w: 150, h: 36 },
+            { x: 2150, y: 210, w: 230, h: 42 }
+          ],
+          checkpoints: [{ x: 1260, y: 200 }],
+          coins: [
+            [355, 300], [355, 250], [550, 185], [595, 185],
+            [790, 235], [1035, 260], [1035, 210], [1240, 155],
+            [1510, 175], [1720, 105], [1980, 195], [2020, 195]
+          ],
+          stars: [
+            [430, 150],
+            [1035, 130],
+            [1740, 75]
+          ],
+          flag: { x: 2310, y: 210 }
+        },
+        {
+          name: 'Dash Canyon',
+          sky: ['#6366f1', '#a5b4fc', '#fbcfe8'],
+          rainbow: true,
+          spawn: { x: 80, y: 340 },
+          platforms: [
+            { x: 20, y: 400, w: 200, h: 40 },
+            { x: 350, y: 380, w: 140, h: 36 },
+            { x: 640, y: 350, w: 140, h: 36 },
+            { x: 940, y: 320, w: 150, h: 36 },
+            { x: 1240, y: 380, w: 150, h: 36, bounce: { x: 1285, w: 60 } },
+            { x: 1540, y: 210, w: 150, h: 36 },
+            { x: 1850, y: 250, w: 150, h: 36 },
+            { x: 2160, y: 210, w: 140, h: 36 },
+            { x: 2450, y: 230, w: 230, h: 42 }
+          ],
+          checkpoints: [{ x: 1010, y: 320 }, { x: 1920, y: 250 }],
+          coins: [
+            [270, 320], [310, 320], [545, 295], [585, 295],
+            [840, 270], [880, 270], [1420, 170], [1460, 170],
+            [1730, 180], [1770, 180], [2050, 175], [2340, 165]
+          ],
+          stars: [
+            [565, 235],
+            [1440, 110],
+            [2340, 110]
+          ],
+          flag: { x: 2610, y: 230 }
+        },
+        {
+          name: 'Sky Towers',
+          sky: ['#fb7185', '#fdba74', '#fef08a'],
+          rainbow: false,
+          spawn: { x: 80, y: 400 },
+          platforms: [
+            { x: 20, y: 460, w: 180, h: 40 },
+            { x: 270, y: 420, w: 130, h: 34, bounce: { x: 305, w: 60 } },
+            { x: 470, y: 250, w: 130, h: 34 },
+            { x: 670, y: 170, w: 140, h: 34 },
+            { x: 910, y: 290, w: 150, h: 34, bounce: { x: 955, w: 60 } },
+            { x: 1140, y: 130, w: 160, h: 34 },
+            { x: 1420, y: 260, w: 160, h: 36 },
+            { x: 1690, y: 390, w: 140, h: 34, bounce: { x: 1730, w: 60 } },
+            { x: 1930, y: 220, w: 140, h: 34, bounce: { x: 1970, w: 60 } },
+            { x: 2200, y: 130, w: 150, h: 34 },
+            { x: 2470, y: 200, w: 230, h: 42 }
+          ],
+          checkpoints: [{ x: 1500, y: 260 }],
+          coins: [
+            [335, 300], [520, 205], [730, 125], [985, 165],
+            [1210, 85], [1485, 215], [1760, 260], [2000, 110],
+            [2260, 85], [2380, 115]
+          ],
+          stars: [
+            [735, 80],
+            [1220, 55],
+            [2275, 55]
+          ],
+          flag: { x: 2630, y: 200 }
+        },
+        {
+          name: 'Rainbow Summit',
+          sky: ['#1e1b4b', '#4f46e5', '#ec4899'],
+          rainbow: true,
+          spawn: { x: 80, y: 380 },
+          platforms: [
+            { x: 20, y: 440, w: 190, h: 40 },
+            { x: 320, y: 400, w: 130, h: 34, bounce: { x: 355, w: 60 } },
+            { x: 580, y: 220, w: 130, h: 34 },
+            { x: 860, y: 260, w: 130, h: 34 },
+            { x: 1130, y: 360, w: 140, h: 34, bounce: { x: 1170, w: 60 } },
+            { x: 1380, y: 180, w: 160, h: 36 },
+            { x: 1690, y: 220, w: 130, h: 34 },
+            { x: 1960, y: 330, w: 140, h: 34, bounce: { x: 2000, w: 60 } },
+            { x: 2240, y: 160, w: 140, h: 34 },
+            { x: 2540, y: 200, w: 130, h: 34 },
+            { x: 2820, y: 170, w: 250, h: 44 }
+          ],
+          checkpoints: [{ x: 1460, y: 180 }, { x: 2300, y: 160 }],
+          coins: [
+            [385, 270], [490, 175], [760, 190], [1030, 250],
+            [1200, 230], [1580, 145], [1860, 210], [2030, 200],
+            [2430, 125], [2710, 130]
+          ],
+          stars: [
+            [760, 135],
+            [1580, 95],
+            [2710, 80]
+          ],
+          flag: { x: 3000, y: 170 }
+        }
+      ];
+
+      // Background clouds
+      const clouds = Array.from({ length: 18 }, (_, i) => ({
+        x: i * 240 + Math.random() * 120,
+        y: 50 + Math.random() * 270,
+        scale: 0.7 + Math.random() * 0.9,
+        speed: 10 + Math.random() * 16
+      }));
+
+      // State
+      let state = 'menu'; // menu | playing | win
+      let currentLevelIdx = 0;
+      let level = null;
+      let levelTime = 0;
+      let coinsCollected = 0;
+      let starsCollected = 0;
+      let activeCoins = [];
+      let activeStars = [];
+      let activeCheckpoints = [];
+      let respawnPoint = { x: 90, y: 360 };
+      let particles = [];
+      let ghosts = [];
+      let scarf = [];
+      let camX = 0;
+
+      // Player physics
+      const player = {
+        x: 90, y: 360, w: 26, h: 38,
+        vx: 0, vy: 0,
+        facing: 1,
+        onGround: false,
+        coyote: 0,
+        jumpBuffer: 0,
+        jumpsLeft: 2,
+        dashTimer: 0,
+        dashCooldown: 0,
+        dashReady: true,
+        spinAngle: 0,
+        runCycle: 0
+      };
+
+      // Input
+      const keys = { left: false, right: false };
+      let jumpPressed = false;
+      let dashPressed = false;
+
+      function triggerJump() {
+        player.jumpBuffer = 0.14;
+      }
+
+      function triggerDash() {
+        if (state !== 'playing') return;
+        if (player.dashTimer <= 0 && player.dashCooldown <= 0 && player.dashReady) {
+          player.dashTimer = 0.17;
+          player.dashCooldown = 0.45;
+          player.dashReady = false;
+          player.vx = player.facing * 690;
+          player.vy = 0;
+          sfx.dash();
+          spawnBurst(player.x + player.w / 2, player.y + player.h / 2, '#f472b6', 14, 170);
+        }
+      }
+
+      function spawnBurst(x, y, color, count = 12, speed = 150) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = (0.3 + Math.random() * 0.8) * speed;
+          particles.push({
+            x, y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s - 30,
+            life: 0.35 + Math.random() * 0.35,
+            maxLife: 0.7,
+            size: 2.5 + Math.random() * 3.5,
+            color
+          });
+        }
+      }
+
+      function loadLevel(idx) {
+        currentLevelIdx = idx;
+        level = LEVELS[idx];
+        levelTime = 0;
+        coinsCollected = 0;
+        starsCollected = 0;
+        respawnPoint = { x: level.spawn.x, y: level.spawn.y };
+        activeCoins = level.coins.map(([x, y]) => ({ x, y, taken: false, bob: Math.random() * 6 }));
+        activeStars = level.stars.map(([x, y]) => ({ x, y, taken: false, bob: Math.random() * 6 }));
+        activeCheckpoints = (level.checkpoints || []).map(cp => ({ ...cp, reached: false }));
+        particles = [];
+        ghosts = [];
+        respawnPlayer(false);
+        camX = Math.max(0, player.x - 240);
+        updateHUD();
+      }
+
+      function respawnPlayer(playSound = true) {
+        player.x = respawnPoint.x;
+        player.y = respawnPoint.y - player.h - 4;
+        player.vx = 0;
+        player.vy = 0;
+        player.onGround = false;
+        player.coyote = 0;
+        player.jumpBuffer = 0;
+        player.jumpsLeft = 2;
+        player.dashTimer = 0;
+        player.dashCooldown = 0;
+        player.dashReady = true;
+        player.spinAngle = 0;
+        scarf = Array.from({ length: 8 }, () => ({ x: player.x + 12, y: player.y + 14 }));
+        if (playSound) {
+          sfx.fall();
+          spawnBurst(player.x + player.w / 2, player.y + player.h / 2, '#38bdf8', 16, 160);
+        }
+      }
+
+      function renderLevelGrid() {
+        levelGrid.innerHTML = '';
+        LEVELS.forEach((lvl, idx) => {
+          const bestStars = progress.stars[idx] || 0;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lvl-btn';
+          btn.innerHTML = `<span>Lvl ${idx + 1}</span><small style="color:#94a3b8;font-size:0.72rem">${lvl.name}</small><span class="stars">${'⭐'.repeat(bestStars)}${'☆'.repeat(3 - bestStars)}</span>`;
+          btn.addEventListener('click', () => {
+            ensureAudio();
+            loadLevel(idx);
+            state = 'playing';
+            menuOverlay.classList.add('hidden');
+            winOverlay.classList.add('hidden');
+          });
+          levelGrid.appendChild(btn);
+        });
+      }
+
+      function updateHUD() {
+        levelEl.textContent = `Level ${currentLevelIdx + 1}: ${level.name}`;
+        coinsEl.textContent = `🪙 ${coinsCollected} / ${activeCoins.length}`;
+        starsEl.textContent = `⭐ ${starsCollected} / ${activeStars.length}`;
+        timerEl.textContent = `${levelTime.toFixed(1)}s`;
+        const dashPct = player.dashReady && player.dashCooldown <= 0
+          ? 100
+          : Math.max(0, Math.min(100, (1 - player.dashCooldown / 0.45) * 100));
+        dashFill.style.width = `${player.dashReady ? dashPct : 0}%`;
+      }
+
+      function completeLevel() {
+        state = 'win';
+        sfx.win();
+        spawnBurst(level.flag.x, level.flag.y - 40, '#fbbf24', 35, 260);
+        spawnBurst(level.flag.x, level.flag.y - 40, '#f472b6', 30, 240);
+        spawnBurst(level.flag.x, level.flag.y - 40, '#38bdf8', 30, 240);
+
+        const prevBest = progress.stars[currentLevelIdx] || 0;
+        if (starsCollected > prevBest) {
+          progress.stars[currentLevelIdx] = starsCollected;
+          saveProgress(progress);
+        }
+
+        const isLast = currentLevelIdx === LEVELS.length - 1;
+        winTitle.textContent = isLast ? 'ALL LEVELS MASTERED!' : `LEVEL ${currentLevelIdx + 1} CLEAR!`;
+        winStats.textContent = `Time: ${levelTime.toFixed(1)}s  •  Coins: ${coinsCollected}/${activeCoins.length}  •  Stars: ${'⭐'.repeat(starsCollected)}${'☆'.repeat(3 - starsCollected)}`;
+        nextBtn.textContent = isLast ? 'Back to Levels' : 'Next Level →';
+        winOverlay.classList.remove('hidden');
+      }
+
+      function update(dt) {
+        // Drift clouds
+        for (const c of clouds) {
+          c.x -= c.speed * dt;
+          if (c.x < -220) c.x = 3400;
+        }
+
+        if (state !== 'playing') return;
+
+        levelTime += dt;
+
+        // Horizontal movement
+        const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+        if (moveDir !== 0) player.facing = moveDir;
+
+        if (player.dashCooldown > 0) player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+
+        if (player.dashTimer > 0) {
+          player.dashTimer -= dt;
+          player.vy = 0;
+          ghosts.push({ x: player.x, y: player.y, facing: player.facing, life: 0.18 });
+        } else {
+          const targetVx = moveDir * 315;
+          const accel = player.onGround ? 2400 : 1650;
+          if (player.vx < targetVx) player.vx = Math.min(targetVx, player.vx + accel * dt);
+          else if (player.vx > targetVx) player.vx = Math.max(targetVx, player.vx - accel * dt);
+
+          // Gravity
+          player.vy = Math.min(920, player.vy + 1620 * dt);
+        }
+
+        // Coyote time & Jump buffer
+        if (player.onGround) {
+          player.coyote = 0.12;
+          player.jumpsLeft = 2;
+          player.dashReady = true;
+        } else {
+          player.coyote = Math.max(0, player.coyote - dt);
+        }
+
+        if (player.jumpBuffer > 0) {
+          player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+          if (player.coyote > 0) {
+            player.vy = -590;
+            player.onGround = false;
+            player.coyote = 0;
+            player.jumpsLeft = 1;
+            player.jumpBuffer = 0;
+            sfx.jump();
+            spawnBurst(player.x + player.w / 2, player.y + player.h, '#e0f2fe', 7, 90);
+          } else if (player.jumpsLeft > 0) {
+            player.vy = -555;
+            player.jumpsLeft = 0;
+            player.jumpBuffer = 0;
+            player.dashTimer = 0;
+            player.spinAngle = Math.PI * 2 * player.facing;
+            sfx.djump();
+            spawnBurst(player.x + player.w / 2, player.y + player.h, '#38bdf8', 12, 130);
+          }
+        }
+
+        // Move & collide platforms
+        const prevBottom = player.y + player.h;
+        player.x += player.vx * dt;
+        if (player.x < 0) player.x = 0;
+        player.y += player.vy * dt;
+
+        player.onGround = false;
+        for (const p of level.platforms) {
+          const overlapX = player.x + player.w - 4 > p.x && player.x + 4 < p.x + p.w;
+          if (overlapX && player.vy >= 0 && prevBottom <= p.y + 12 && player.y + player.h >= p.y) {
+            player.y = p.y - player.h;
+            player.vy = 0;
+            player.onGround = true;
+
+            // Bounce pad check
+            if (p.bounce && player.x + player.w > p.bounce.x && player.x < p.bounce.x + p.bounce.w) {
+              player.vy = -860;
+              player.onGround = false;
+              player.jumpsLeft = 1;
+              player.dashReady = true;
+              player.spinAngle = Math.PI * 2 * player.facing;
+              sfx.bounce();
+              spawnBurst(player.x + player.w / 2, p.y, '#fbbf24', 18, 200);
+            }
+          }
+        }
+
+        // Animation timers
+        if (player.onGround && Math.abs(player.vx) > 20) {
+          player.runCycle += dt * 14;
+        }
+        if (Math.abs(player.spinAngle) > 0.05) {
+          player.spinAngle *= Math.pow(0.002, dt);
+        } else {
+          player.spinAngle = 0;
+        }
+
+        // Scarf physics
+        const anchorX = player.x + player.w / 2 - player.facing * 5;
+        const anchorY = player.y + 15;
+        scarf[0] = { x: anchorX, y: anchorY };
+        for (let i = 1; i < scarf.length; i++) {
+          const prev = scarf[i - 1];
+          const cur = scarf[i];
+          const targetX = prev.x - player.facing * 6;
+          const targetY = prev.y + Math.sin(levelTime * 12 + i) * 1.6;
+          cur.x += (targetX - cur.x) * Math.min(1, dt * 24);
+          cur.y += (targetY - cur.y) * Math.min(1, dt * 24);
+        }
+
+        // Collect coins
+        const cx = player.x + player.w / 2;
+        const cy = player.y + player.h / 2;
+        for (const c of activeCoins) {
+          if (!c.taken && Math.hypot(cx - c.x, cy - c.y) < 26) {
+            c.taken = true;
+            coinsCollected += 1;
+            sfx.coin();
+            spawnBurst(c.x, c.y, '#fbbf24', 10, 120);
+          }
+        }
+
+        // Collect stars
+        for (const s of activeStars) {
+          if (!s.taken && Math.hypot(cx - s.x, cy - s.y) < 30) {
+            s.taken = true;
+            starsCollected += 1;
+            sfx.star();
+            spawnBurst(s.x, s.y, '#fde047', 18, 175);
+          }
+        }
+
+        // Checkpoints
+        for (const cp of activeCheckpoints) {
+          if (!cp.reached && Math.hypot(cx - cp.x, cy - (cp.y - 26)) < 38) {
+            cp.reached = true;
+            respawnPoint = { x: cp.x - 10, y: cp.y };
+            sfx.checkpoint();
+            spawnBurst(cp.x, cp.y - 40, '#4ade80', 20, 180);
+          }
+        }
+
+        // Finish flag
+        if (Math.hypot(cx - level.flag.x, cy - (level.flag.y - 42)) < 46) {
+          completeLevel();
+        }
+
+        // Fell off islands
+        if (player.y > H + 150) {
+          respawnPlayer(true);
+        }
+
+        // Camera smooth follow
+        const targetCamX = Math.max(0, player.x - W * 0.34);
+        camX += (targetCamX - camX) * Math.min(1, dt * 7);
+
+        // Particles & ghosts
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 320 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = ghosts.length - 1; i >= 0; i--) {
+          ghosts[i].life -= dt;
+          if (ghosts[i].life <= 0) ghosts.splice(i, 1);
+        }
+
+        updateHUD();
+      }
+
+      function drawCloud(x, y, s) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.arc(x, y, 22 * s, 0, Math.PI * 2);
+        ctx.arc(x + 22 * s, y - 8 * s, 26 * s, 0, Math.PI * 2);
+        ctx.arc(x + 48 * s, y, 20 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawIsland(p) {
+        // Floating island rocky underside
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.moveTo(p.x + 8, p.y + 14);
+        ctx.lineTo(p.x + p.w - 8, p.y + 14);
+        ctx.lineTo(p.x + p.w - 22, p.y + p.h + 10);
+        ctx.lineTo(p.x + p.w * 0.55, p.y + p.h + 18);
+        ctx.lineTo(p.x + 22, p.y + p.h + 8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Lighter earth layer
+        ctx.fillStyle = '#a16207';
+        ctx.beginPath();
+        ctx.roundRect(p.x + 4, p.y + 10, p.w - 8, p.h - 10, 8);
+        ctx.fill();
+
+        // Grass top
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, 16, [10, 10, 4, 4]);
+        ctx.fill();
+
+        // Grass highlight
+        ctx.fillStyle = '#86efac';
+        ctx.fillRect(p.x + 8, p.y + 3, p.w - 16, 4);
+
+        // Bounce pad
+        if (p.bounce) {
+          const bx = p.bounce.x;
+          const bw = p.bounce.w;
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(bx, p.y - 6, bw, 8);
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.roundRect(bx + 3, p.y - 11, bw - 6, 7, 4);
+          ctx.fill();
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(bx + 12, p.y - 10, bw - 24, 3);
+        }
+      }
+
+      function drawNinja(x, y, facing, alpha = 1, spin = 0) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(x + player.w / 2, y + player.h / 2);
+        if (spin) ctx.rotate(spin);
+        ctx.scale(facing, 1);
+
+        // Legs
+        const stride = player.onGround ? Math.sin(player.runCycle) * 5 : 4;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-3, 8);
+        ctx.lineTo(-4 - stride, 18);
+        ctx.moveTo(4, 8);
+        ctx.lineTo(5 + stride, 18);
+        ctx.stroke();
+
+        // Body
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(-10, -6, 20, 17, 6);
+        ctx.fill();
+
+        // Glowing chest stripe
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-3, -3, 6, 10);
+
+        // Head
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(0, -11, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Headband
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(-10, -15, 20, 4);
+
+        // Glowing cyber visor
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.roundRect(1, -13, 9, 5, 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawStarShape(x, y, r) {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? r : r * 0.45;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          const px = x + Math.cos(a) * rad;
+          const py = y + Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      }
+
+      function render() {
+        // Sky gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, level.sky[0]);
+        grad.addColorStop(0.65, level.sky[1]);
+        grad.addColorStop(1, level.sky[2]);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Background rainbow
+        if (level.rainbow) {
+          ctx.save();
+          ctx.globalAlpha = 0.25;
+          const rColors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7'];
+          const rx = W * 0.65 - camX * 0.08;
+          rColors.forEach((col, i) => {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.arc(rx, H + 40, 320 - i * 11, Math.PI, 0);
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+
+        // Parallax clouds
+        for (const c of clouds) {
+          const sx = c.x - camX * 0.25;
+          if (sx > -140 && sx < W + 140) drawCloud(sx, c.y, c.scale);
+        }
+
+        ctx.save();
+        ctx.translate(-camX, 0);
+
+        // Platforms
+        for (const p of level.platforms) {
+          if (p.x + p.w > camX - 60 && p.x < camX + W + 60) {
+            drawIsland(p);
+          }
+        }
+
+        // Checkpoints
+        for (const cp of activeCheckpoints) {
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(cp.x, cp.y);
+          ctx.lineTo(cp.x, cp.y - 52);
+          ctx.stroke();
+
+          ctx.fillStyle = cp.reached ? '#4ade80' : '#94a3b8';
+          ctx.beginPath();
+          ctx.moveTo(cp.x + 2, cp.y - 50);
+          ctx.lineTo(cp.x + 28, cp.y - 40);
+          ctx.lineTo(cp.x + 2, cp.y - 30);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Finish Flag
+        const fx = level.flag.x;
+        const fy = level.flag.y;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(fx, fy - 86);
+        ctx.stroke();
+
+        const wave = Math.sin(levelTime * 7) * 4;
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.moveTo(fx + 2, fy - 84);
+        ctx.lineTo(fx + 52, fy - 72 + wave);
+        ctx.lineTo(fx + 2, fy - 54);
+        ctx.closePath();
+        ctx.fill();
+
+        // Coins
+        for (const c of activeCoins) {
+          if (c.taken) continue;
+          const by = c.y + Math.sin(levelTime * 5 + c.bob) * 5;
+          ctx.fillStyle = '#fbbf24';
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(c.x, by, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Bonus Stars
+        for (const s of activeStars) {
+          if (s.taken) continue;
+          const by = s.y + Math.sin(levelTime * 4 + s.bob) * 6;
+          ctx.save();
+          ctx.fillStyle = '#fde047';
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2;
+          drawStarShape(s.x, by, 15);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Dash ghosts
+        for (const g of ghosts) {
+          drawNinja(g.x, g.y, g.facing, (g.life / 0.18) * 0.45, 0);
+        }
+
+        // Flowing glowing scarf
+        if (scarf.length > 1) {
+          ctx.strokeStyle = '#f472b6';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(scarf[0].x, scarf[0].y);
+          for (let i = 1; i < scarf.length; i++) {
+            ctx.lineTo(scarf[i].x, scarf[i].y);
+          }
+          ctx.stroke();
+        }
+
+        // Player
+        drawNinja(player.x, player.y, player.facing, 1, player.spinAngle);
+
+        // Particles
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      // Main loop
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // Keyboard events
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+        if ((e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') && !e.repeat) {
+          if (state === 'playing') triggerJump();
+        }
+        if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK' || e.code === 'KeyE') && !e.repeat) {
+          triggerDash();
+        }
+        if (e.code === 'KeyR' && state === 'playing') loadLevel(currentLevelIdx);
+        if (e.code === 'KeyM') toggleSound();
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      });
+
+      // Touch buttons
+      function bindHold(id, prop) {
+        const el = document.getElementById(id);
+        el.addEventListener('pointerdown', (e) => { e.preventDefault(); keys[prop] = true; });
+        el.addEventListener('pointerup', () => { keys[prop] = false; });
+        el.addEventListener('pointerleave', () => { keys[prop] = false; });
+        el.addEventListener('pointercancel', () => { keys[prop] = false; });
+      }
+      bindHold('btn-left', 'left');
+      bindHold('btn-right', 'right');
+      document.getElementById('btn-jump').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        ensureAudio();
+        if (state === 'playing') triggerJump();
+      });
+      document.getElementById('btn-dash').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        ensureAudio();
+        triggerDash();
+      });
+
+      // Auto-show touch controls on coarse pointers (tablets/phones)
+      if (window.matchMedia('(pointer: coarse)').matches) {
+        touchControls.classList.add('visible');
+        touchBtn.classList.add('active');
+      }
+
+      touchBtn.addEventListener('click', () => {
+        const vis = touchControls.classList.toggle('visible');
+        touchBtn.classList.toggle('active', vis);
+      });
+
+      function toggleSound() {
+        soundOn = !soundOn;
+        soundBtn.textContent = soundOn ? 'SFX: ON' : 'SFX: OFF';
+        soundBtn.classList.toggle('active', soundOn);
+      }
+      soundBtn.addEventListener('click', toggleSound);
+
+      document.getElementById('levels-btn').addEventListener('click', () => {
+        state = 'menu';
+        renderLevelGrid();
+        winOverlay.classList.add('hidden');
+        menuOverlay.classList.remove('hidden');
+      });
+
+      document.getElementById('restart-lvl-btn').addEventListener('click', () => {
+        ensureAudio();
+        loadLevel(currentLevelIdx);
+        state = 'playing';
+        menuOverlay.classList.add('hidden');
+        winOverlay.classList.add('hidden');
+      });
+
+      document.getElementById('play-btn').addEventListener('click', () => {
+        ensureAudio();
+        loadLevel(currentLevelIdx);
+        state = 'playing';
+        menuOverlay.classList.add('hidden');
+      });
+
+      document.getElementById('replay-btn').addEventListener('click', () => {
+        ensureAudio();
+        loadLevel(currentLevelIdx);
+        state = 'playing';
+        winOverlay.classList.add('hidden');
+      });
+
+      nextBtn.addEventListener('click', () => {
+        ensureAudio();
+        if (currentLevelIdx < LEVELS.length - 1) {
+          loadLevel(currentLevelIdx + 1);
+          state = 'playing';
+          winOverlay.classList.add('hidden');
+        } else {
+          state = 'menu';
+          renderLevelGrid();
+          winOverlay.classList.add('hidden');
+          menuOverlay.classList.remove('hidden');
+        }
+      });
+
+      loadLevel(0);
+      renderLevelGrid();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

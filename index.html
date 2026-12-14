@@ -238,6 +238,30 @@
       <a class="play-btn" href="./space-shooter/">Play Star Blaster &rarr;</a>
     </article>
 
+    <article class="card">
+      <div class="thumb" style="background: radial-gradient(circle at 50% 25%, #38bdf8 0%, #0369a1 58%, #0f172a 100%);">
+        <span class="thumb-label" id="sn-stars">⭐ 0 / 15</span>
+        <svg width="92" height="84" viewBox="0 0 92 84" fill="none" aria-hidden="true">
+          <ellipse cx="46" cy="68" rx="30" ry="9" fill="#78350f"/>
+          <rect x="16" y="56" width="60" height="12" rx="6" fill="#22c55e"/>
+          <rect x="36" y="51" width="20" height="5" rx="2.5" fill="#fbbf24"/>
+          <path d="M40 34 Q24 30 14 38" stroke="#f472b6" stroke-width="4.5" stroke-linecap="round"/>
+          <rect x="38" y="28" width="16" height="17" rx="5" fill="#1e293b"/>
+          <circle cx="46" cy="21" r="9" fill="#0f172a"/>
+          <rect x="37" y="17" width="18" height="3.5" fill="#f472b6"/>
+          <rect x="47" y="19" width="8" height="4" rx="2" fill="#38bdf8"/>
+        </svg>
+      </div>
+      <h2>Sky Ninja</h2>
+      <p>Leap across floating sky islands as a cyber ninja! Chain double jumps, air dashes, and spring bounce pads across 5 levels to reach the finish flag.</p>
+      <div class="meta">
+        <span class="pill">Air Parkour</span>
+        <span class="pill">5 Levels</span>
+        <span class="pill">Double Jump &amp; Dash</span>
+      </div>
+      <a class="play-btn" href="./sky-ninja/">Play Sky Ninja &rarr;</a>
+    </article>
+
     <article class="card coming-soon">
       <div class="thumb">
         <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -262,6 +286,12 @@
   <script>
     const best = Number(localStorage.getItem('spaceShooterHighScore') || 0);
     document.getElementById('ss-highscore').textContent = `Best: ${best.toLocaleString()}`;
+
+    try {
+      const sn = JSON.parse(localStorage.getItem('skyNinjaProgress') || '{}');
+      const totalStars = Object.values(sn.stars || {}).reduce((a, b) => a + b, 0);
+      document.getElementById('sn-stars').textContent = `⭐ ${totalStars} / 15`;
+    } catch {}
 
     const canvas = document.getElementById('starfield');
     const ctx = canvas.getContext('2d');
