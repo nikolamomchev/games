@@ -2242,9 +2242,10 @@
           if (bean.y < 45) { bean.y = 45; bean.vy = Math.max(0, bean.vy); }
 
           bean.onGround = false;
-          // Ground collision (skip if over an invisible hole!)
-          const overHole = (z.holes || []).some(h => bean.x > h.x1 && bean.x < h.x2);
-          if (!overHole && bean.y + footOffset >= z.groundY && prevBottom <= z.groundY + 18) {
+          // Ground collision (only skip when over an invisible hole)
+          const hasHoles = Array.isArray(z.holes) && z.holes.length > 0;
+          const overHole = hasHoles && z.holes.some(h => bean.x > h.x1 && bean.x < h.x2);
+          if (!overHole && bean.y + footOffset >= z.groundY && (!hasHoles || prevBottom <= z.groundY + 42)) {
             bean.y = z.groundY - footOffset;
             if (currentZone === 'slimy' && bean.vy > 220) {
               bean.vy = -bean.vy * 0.65;
@@ -2255,7 +2256,7 @@
             }
           }
           // Fell down an invisible hole!
-          if (bean.y > H + 80) {
+          if (bean.y > H + 40) {
             bean.x = 150;
             bean.y = z.groundY - 60 * z.scale;
             bean.vx = 0;
@@ -3342,6 +3343,15 @@
         if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
       });
 
+      window.addEventListener('blur', () => {
+        keys.left = keys.right = keys.up = keys.down = false;
+      });
+
+      // Prevent topbar/settings buttons from hijacking Spacebar after clicking
+      document.querySelectorAll('.topbar button, .settings-panel button').forEach((b) => {
+        b.addEventListener('click', () => b.blur());
+      });
+
       // UI wiring
       document.getElementById('to-servers-btn').addEventListener('click', () => {
         ensureAudio();
@@ -3371,12 +3381,27 @@
       });
 
       document.getElementById('hub-btn').addEventListener('click', () => {
-        if (storyPhase === 'intro_ui') return;
+        closeMath();
+        closeBriefing();
+        closeSayBar();
+        questOverlay.classList.add('hidden');
+        settingsPanel.classList.add('hidden');
+        keys.left = keys.right = keys.up = keys.down = false;
+        if (storyPhase === 'intro_ui') {
+          setupZone('hub', 760);
+          unlockSandbox(false);
+          return;
+        }
         sfx.portal();
         setupZone('hub', 1175);
       });
 
       document.getElementById('story-btn').addEventListener('click', () => {
+        closeMath();
+        closeBriefing();
+        closeSayBar();
+        questOverlay.classList.add('hidden');
+        settingsPanel.classList.add('hidden');
         storyPhase = 'intro_ui';
         introStep2.classList.add('hidden');
         introStep1.classList.remove('hidden');
