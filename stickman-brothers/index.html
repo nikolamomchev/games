@@ -851,7 +851,8 @@
         speech: '',
         speechTimer: 0,
         heldProp: null,
-        inBubble: null
+        inBubble: null,
+        bubbleCooldown: 0
       };
 
       // XXX the Owner (AI Buddy)
@@ -1434,9 +1435,15 @@
         if (storyPhase === 'intro_ui') return;
         const z = ZONES[currentZone];
         if (bean.inBubble) {
+          const popped = bean.inBubble;
           bean.inBubble = null;
-          bean.vy = -420;
+          bean.bubbleCooldown = 0.75;
+          bean.vy = -480;
+          bean.y -= 18;
+          popped.poppedTimer = 3.0;
           sfx.pop();
+          burst(popped.x, popped.y, '#e0f2fe', 18, 170);
+          say(bean, 'Pop! 🫧', 1.8);
           return;
         }
         if (powers.flying) {
@@ -1663,6 +1670,7 @@
         if (bean.speechTimer > 0) bean.speechTimer = Math.max(0, bean.speechTimer - dt);
         if (xxx.speechTimer > 0) xxx.speechTimer = Math.max(0, xxx.speechTimer - dt);
         if (bean.flopTimer > 0) bean.flopTimer = Math.max(0, bean.flopTimer - dt);
+        if (bean.bubbleCooldown > 0) bean.bubbleCooldown = Math.max(0, bean.bubbleCooldown - dt);
 
         // Bubble riding in Bubble World
         if (bean.inBubble) {
@@ -1742,11 +1750,15 @@
 
         // Bubbles float & catch Bean
         for (const b of bubbles) {
+          if (b.poppedTimer > 0) {
+            b.poppedTimer = Math.max(0, b.poppedTimer - dt);
+            continue;
+          }
           b.y = b.baseY + Math.sin(worldTime * 2 + b.phase) * 26;
-          if (!b.rider && !bean.inBubble && Math.hypot(bean.x - b.x, bean.y - b.y) < b.r - 6) {
+          if (!b.rider && !bean.inBubble && bean.bubbleCooldown <= 0 && Math.hypot(bean.x - b.x, bean.y - b.y) < b.r - 6) {
             bean.inBubble = b;
             sfx.pop();
-            say(bean, 'Floating in a bubble! (Space to pop out)', 2.4);
+            say(bean, 'Floating in a bubble! Press Space to pop out!', 4.0);
           }
         }
 
@@ -2337,6 +2349,7 @@
 
         // Giant Floating Bubbles (Bubble World)
         for (const b of bubbles) {
+          if (b.poppedTimer > 0) continue;
           if (b.rider) {
             drawStickman(b.x, b.y + 4, {
               scale: 0.72,
