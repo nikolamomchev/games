@@ -146,6 +146,24 @@
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
     }
 
+    .mission-banner {
+      position: absolute;
+      top: 3.1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.84);
+      border: 1.5px solid rgba(251, 191, 36, 0.65);
+      border-radius: 0.75rem;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #fef08a;
+      max-width: 92%;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
     .controls-hint {
       position: absolute;
       bottom: 0.6rem;
@@ -524,6 +542,8 @@
         </div>
       </div>
 
+      <div class="mission-banner hidden" id="mission-banner"></div>
+
       <div class="controls-hint" id="hint-bar">
         Move: A/D or Arrows • Jump/Fly: Space/W • Grab/Throw: G • Enter Portal/Door: E • Wobbly Flop: Q
       </div>
@@ -643,6 +663,19 @@
           <button class="btn-primary" id="close-quests-btn" type="button">Back to Game</button>
         </div>
       </div>
+
+      <!-- Mission Briefing Overlay (stays open until Maxim clicks Let's Go!) -->
+      <div class="overlay hidden" id="briefing-overlay">
+        <div class="comic-card" style="max-width:500px;">
+          <span class="math-badge">📜 MISSION FROM XXX (THE OWNER)</span>
+          <div class="comic-title" id="briefing-title" style="font-size:1.55rem;">Mission Title</div>
+          <p class="comic-sub" id="briefing-desc" style="font-size:1.02rem;color:#0f172a;font-weight:600;"></p>
+          <p class="comic-sub" style="font-size:0.86rem;background:#e0f2fe;padding:0.55rem 0.85rem;border-radius:0.65rem;border:2px solid #0f172a;">
+            Walk up to each glowing <strong>Clue</strong> and press <strong>E</strong> to solve it, then unlock the <strong>Final Vault</strong>!
+          </p>
+          <button class="btn-primary" id="briefing-go-btn" type="button">Let's Go! &rarr;</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -676,6 +709,13 @@
       const questOverlay = document.getElementById('quest-overlay');
       const questListEl = document.getElementById('quest-list');
       const closeQuestsBtn = document.getElementById('close-quests-btn');
+
+      const missionBanner = document.getElementById('mission-banner');
+      const briefingOverlay = document.getElementById('briefing-overlay');
+      const briefingTitle = document.getElementById('briefing-title');
+      const briefingDesc = document.getElementById('briefing-desc');
+      const briefingGoBtn = document.getElementById('briefing-go-btn');
+      let briefingActive = false;
 
       const toggleFlyBtn = document.getElementById('toggle-fly');
       const toggleSpeedBtn = document.getElementById('toggle-speed');
@@ -879,22 +919,49 @@
       function updateQuestUI() {
         const doneCount = getCompletedCount();
         questsBtn.textContent = `📜 Quests (${doneCount}/4)`;
-        if (storyPhase !== 'sandbox') return;
+        if (storyPhase !== 'sandbox') {
+          missionBanner.classList.add('hidden');
+          return;
+        }
         if (QUEST_DEFS[currentZone]) {
+          const q = QUEST_DEFS[currentZone];
           if (questsDone[currentZone] || activeQuestState.done) {
-            statusPill.textContent = `🏆 ${QUEST_DEFS[currentZone].title} — COMPLETE!`;
+            statusPill.textContent = `🏆 ${q.title} — COMPLETE!`;
+            missionBanner.textContent = `🏆 World Complete! Head back to the Hub to pick your next Quest!`;
+            missionBanner.classList.remove('hidden');
           } else {
             const c1 = activeQuestState.clue1 !== null ? `${activeQuestState.clue1} ✓` : '🔒';
             const c2 = activeQuestState.clue2 !== null ? `${activeQuestState.clue2} ✓` : '🔒';
             const v = (activeQuestState.clue1 !== null && activeQuestState.clue2 !== null) ? 'OPEN VAULT!' : '🔒';
             statusPill.textContent = `📜 Clue 1: ${c1} • Clue 2: ${c2} • Vault: ${v}`;
+            missionBanner.textContent = `📜 ${q.title}: ${q.desc}`;
+            missionBanner.classList.remove('hidden');
           }
         } else {
           const nextK = getNextQuestKey();
           statusPill.textContent = nextK
             ? `🏆 Quests: ${doneCount}/4 • Next: ${QUEST_DEFS[nextK].world}`
             : '🏆 ALL 4 QUESTS MASTERED!';
+          missionBanner.textContent = nextK
+            ? `📜 Next Mission from XXX: Enter ${QUEST_DEFS[nextK].world} (press E at its door/portal)!`
+            : '🏆 You completed ALL 4 worlds! Enjoy Sandbox Mode & Owner Settings!';
+          missionBanner.classList.remove('hidden');
         }
+      }
+
+      function showBriefing(zoneKey) {
+        const q = QUEST_DEFS[zoneKey];
+        if (!q || questsDone[zoneKey]) return;
+        keys.left = keys.right = keys.up = keys.down = false;
+        briefingActive = true;
+        briefingTitle.textContent = `${q.world}: ${q.title}`;
+        briefingDesc.textContent = q.desc;
+        briefingOverlay.classList.remove('hidden');
+      }
+
+      function closeBriefing() {
+        briefingActive = false;
+        briefingOverlay.classList.add('hidden');
       }
 
       function renderQuestBoard() {
@@ -914,9 +981,9 @@
         });
       }
 
-      function say(who, text, dur = 2.6) {
+      function say(who, text, dur = 6.0) {
         who.speech = text;
-        who.speechTimer = dur;
+        who.speechTimer = Math.max(dur, 5.0 + text.length * 0.09);
       }
 
       function burst(x, y, color, count = 12, speed = 160) {
@@ -1148,6 +1215,9 @@
         }
         camX = Math.max(0, bean.x - W * 0.35);
         updateQuestUI();
+        if (QUEST_DEFS[zoneKey] && !questsDone[zoneKey]) {
+          showBriefing(zoneKey);
+        }
       }
 
       // Start the comic story in Server XXX!
@@ -1386,15 +1456,13 @@
       }
 
       function doFlop() {
-        if (storyPhase === 'intro_ui' || mathActive) return;
-        requireMath('do a Wobbly Flop!', () => {
-          bean.flopTimer = 0.85;
-          bean.vy = -320;
-          bean.vx = bean.facing * 260;
-          bean.wobbleVel = bean.facing * 18;
-          sfx.flop();
-          say(bean, 'Wobble!!', 1.2);
-        });
+        if (storyPhase === 'intro_ui' || mathActive || briefingActive) return;
+        bean.flopTimer = 0.85;
+        bean.vy = -320;
+        bean.vx = bean.facing * 260;
+        bean.wobbleVel = bean.facing * 18;
+        sfx.flop();
+        say(bean, 'Wobble!!', 2.0);
       }
 
       function doGrabOrThrow() {
@@ -1581,7 +1649,7 @@
 
       function update(dt) {
         worldTime += dt;
-        if (storyPhase === 'intro_ui' || mathActive) return;
+        if (storyPhase === 'intro_ui' || mathActive || briefingActive) return;
 
         updateStory(dt);
 
@@ -2422,6 +2490,13 @@
 
       // Keyboard events
       window.addEventListener('keydown', (e) => {
+        if (briefingActive) {
+          if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') {
+            e.preventDefault();
+            closeBriefing();
+          }
+          return;
+        }
         if (mathActive) {
           if (e.code === 'Escape') closeMath();
           return;
@@ -2506,77 +2581,40 @@
       closeQuestsBtn.addEventListener('click', () => {
         questOverlay.classList.add('hidden');
       });
+      briefingGoBtn.addEventListener('click', closeBriefing);
       document.getElementById('close-settings').addEventListener('click', () => {
         settingsPanel.classList.add('hidden');
       });
 
       toggleFlyBtn.addEventListener('click', () => {
-        if (powers.flying) {
-          powers.flying = false;
-          syncSettingsUI();
-          sfx.pop();
-          return;
-        }
-        requireMath('turn ON Flying Mode 🕊️', () => {
-          powers.flying = true;
-          syncSettingsUI();
-          say(bean, 'I can FLY!!', 2.0);
-        });
+        powers.flying = !powers.flying;
+        syncSettingsUI();
+        sfx.pop();
       });
       toggleSpeedBtn.addEventListener('click', () => {
-        if (powers.superSpeed) {
-          powers.superSpeed = false;
-          syncSettingsUI();
-          sfx.pop();
-          return;
-        }
-        requireMath('turn ON Super Speed ⚡', () => {
-          powers.superSpeed = true;
-          syncSettingsUI();
-          say(bean, 'Zoom!!', 1.8);
-        });
+        powers.superSpeed = !powers.superSpeed;
+        syncSettingsUI();
+        sfx.pop();
       });
       toggleGravBtn.addEventListener('click', () => {
-        if (powers.moonGravity) {
-          powers.moonGravity = false;
-          syncSettingsUI();
-          sfx.pop();
-          return;
-        }
-        requireMath('turn ON Moon Gravity 🌙', () => {
-          powers.moonGravity = true;
-          syncSettingsUI();
-          say(bean, 'So floaty!', 1.8);
-        });
+        powers.moonGravity = !powers.moonGravity;
+        syncSettingsUI();
+        sfx.pop();
       });
 
       document.querySelectorAll('[data-spawn]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const spawnType = btn.dataset.spawn;
-          const label = btn.textContent.trim();
-          requireMath(`spawn ${label}`, () => {
-            spawnProp(spawnType, bean.x + bean.facing * 50, bean.y - 40);
-            sfx.pop();
-          });
+          spawnProp(btn.dataset.spawn, bean.x + bean.facing * 50, bean.y - 40);
+          sfx.pop();
         });
       });
 
       document.querySelectorAll('[data-hat]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const hat = btn.dataset.hat;
-          if (hat === 'none' || hat === powers.hat) {
-            powers.hat = hat;
-            document.querySelectorAll('[data-hat]').forEach(b => b.classList.remove('selected'));
-            btn.classList.add('selected');
-            sfx.pop();
-            return;
-          }
-          requireMath(`wear ${btn.textContent.trim()}`, () => {
-            powers.hat = hat;
-            document.querySelectorAll('[data-hat]').forEach(b => b.classList.remove('selected'));
-            btn.classList.add('selected');
-            say(bean, 'Cool hat!', 1.6);
-          });
+          powers.hat = btn.dataset.hat;
+          document.querySelectorAll('[data-hat]').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          sfx.pop();
         });
       });
 
