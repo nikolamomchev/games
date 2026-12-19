@@ -512,6 +512,43 @@
     .shake {
       animation: shake 0.25s ease;
     }
+
+    /* Custom Speech Bubble Input Bar */
+    .say-bar {
+      position: absolute;
+      bottom: 2.6rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid #38bdf8;
+      border-radius: 0.95rem;
+      padding: 0.5rem 0.65rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      z-index: 25;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      max-width: 94%;
+    }
+
+    .say-select, .say-input {
+      border: 2px solid #334155;
+      border-radius: 0.55rem;
+      padding: 0.42rem 0.6rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+      background: #ffffff;
+      color: #0f172a;
+      outline: none;
+    }
+
+    .say-input {
+      width: min(300px, 52vw);
+    }
+
+    .say-input:focus {
+      border-color: #38bdf8;
+    }
   </style>
 </head>
 <body>
@@ -523,6 +560,7 @@
       </div>
       <div class="topbar-right">
         <button id="hub-btn" class="icon-btn" type="button" title="Return to Server XXX Hub">Hub</button>
+        <button id="say-btn" class="icon-btn" type="button" title="Write your own speech bubble (T)">💬 Say (T)</button>
         <button id="quests-btn" class="icon-btn" type="button" title="View XXX's Quests">📜 Quests (0/4)</button>
         <button id="owner-btn" class="icon-btn owner-btn hidden" type="button" title="XXX's Owner Settings (Tab)">⚙️ Owner Settings</button>
         <button id="story-btn" class="icon-btn" type="button" title="Replay Comic Intro">Replay Intro</button>
@@ -676,6 +714,17 @@
           <button class="btn-primary" id="briefing-go-btn" type="button">Let's Go! &rarr;</button>
         </div>
       </div>
+
+      <!-- Custom Speech Bubble Bar -->
+      <form class="say-bar hidden" id="say-form">
+        <select class="say-select" id="say-who" aria-label="Who talks">
+          <option value="bean">Bean</option>
+          <option value="xxx">XXX</option>
+        </select>
+        <input class="say-input" id="say-input" type="text" maxlength="60" autocomplete="off" placeholder="Type what to say...">
+        <button class="icon-btn active" type="submit">Say!</button>
+        <button class="icon-btn" id="say-cancel" type="button">✕</button>
+      </form>
     </div>
   </div>
 
@@ -716,6 +765,27 @@
       const briefingDesc = document.getElementById('briefing-desc');
       const briefingGoBtn = document.getElementById('briefing-go-btn');
       let briefingActive = false;
+
+      const sayBtn = document.getElementById('say-btn');
+      const sayForm = document.getElementById('say-form');
+      const sayWho = document.getElementById('say-who');
+      const sayInput = document.getElementById('say-input');
+      const sayCancel = document.getElementById('say-cancel');
+      let sayActive = false;
+
+      function openSayBar() {
+        if (storyPhase === 'intro_ui' || mathActive || briefingActive) return;
+        keys.left = keys.right = keys.up = keys.down = false;
+        sayActive = true;
+        sayForm.classList.remove('hidden');
+        sayInput.value = '';
+        setTimeout(() => sayInput.focus(), 15);
+      }
+
+      function closeSayBar() {
+        sayActive = false;
+        sayForm.classList.add('hidden');
+      }
 
       const toggleFlyBtn = document.getElementById('toggle-fly');
       const toggleSpeedBtn = document.getElementById('toggle-speed');
@@ -2569,6 +2639,10 @@
 
       // Keyboard events
       window.addEventListener('keydown', (e) => {
+        if (sayActive) {
+          if (e.code === 'Escape') closeSayBar();
+          return;
+        }
         if (briefingActive) {
           if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') {
             e.preventDefault();
@@ -2593,6 +2667,10 @@
         if (e.code === 'KeyG' && !e.repeat) doGrabOrThrow();
         if (e.code === 'KeyE' && !e.repeat) doEnterPortal();
         if (e.code === 'KeyQ' && !e.repeat) doFlop();
+        if (e.code === 'KeyT' && !e.repeat) {
+          e.preventDefault();
+          openSayBar();
+        }
         if (e.code === 'Tab' && !e.repeat && powers.unlocked) {
           settingsPanel.classList.toggle('hidden');
           sfx.pop();
@@ -2661,6 +2739,18 @@
         questOverlay.classList.add('hidden');
       });
       briefingGoBtn.addEventListener('click', closeBriefing);
+      sayBtn.addEventListener('click', openSayBar);
+      sayCancel.addEventListener('click', closeSayBar);
+      sayForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = sayInput.value.trim();
+        if (text) {
+          const target = sayWho.value === 'xxx' && xxx.active ? xxx : bean;
+          say(target, text, 8.0);
+          sfx.pop();
+        }
+        closeSayBar();
+      });
       document.getElementById('close-settings').addEventListener('click', () => {
         settingsPanel.classList.add('hidden');
       });
