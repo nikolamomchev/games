@@ -3277,37 +3277,6 @@
           flying: powers.flying && !bean.onGround
         });
 
-        // Spawned Monsters AI & playful bounce
-        for (const m of monsters) {
-          const dir = bean.x >= m.x ? 1 : -1;
-          if (m.kind === 'worm') {
-            m.x += dir * m.speed * dt;
-            m.y = z.groundY;
-          } else if (m.kind === 'slime') {
-            m.x += dir * m.speed * dt;
-            m.vy += 900 * dt;
-            m.y += m.vy * dt;
-            if (m.y >= z.groundY - m.r) {
-              m.y = z.groundY - m.r;
-              m.vy = -380;
-            }
-          } else if (m.kind === 'ghost') {
-            const ang = Math.atan2(bean.y - m.y, bean.x - m.x);
-            m.x += Math.cos(ang) * m.speed * dt;
-            m.y += Math.sin(ang) * m.speed * dt + Math.sin(worldTime * 4 + m.phase) * 0.6;
-          }
-          m.x = Math.max(40, Math.min(z.width - 40, m.x));
-
-          const hitWorm = m.kind === 'worm'
-            && Math.abs(bean.x - m.x) < 34 + 16 * z.scale
-            && bean.y > m.y - 135 && bean.y < m.y + 15;
-          const hitOther = m.kind !== 'worm'
-            && Math.hypot(bean.x - m.x, bean.y - m.y) < m.r + 18 * z.scale;
-          if (hitWorm || hitOther) {
-            damageBean(m.x, m.kind === 'worm' ? 'CHOMP!! Giant Worm bit Bean!' : 'OUCH!! Monster hit!');
-          }
-        }
-
         // Particles
         for (const pt of particles) {
           ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
