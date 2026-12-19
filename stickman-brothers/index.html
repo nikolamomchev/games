@@ -578,6 +578,7 @@
         <div class="hud-pill" id="zone-pill">🌍 Server XXX — Hub</div>
         <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
           <div class="hud-pill" id="hearts-pill">❤️❤️❤️</div>
+          <div class="hud-pill hidden" id="fly-pill">🕊️ Fly: READY (F)</div>
           <div class="hud-pill" id="math-pill">🧠 Solved: 0</div>
           <div class="hud-pill" id="status-pill">Bean</div>
         </div>
@@ -750,6 +751,7 @@
 
       const zonePill = document.getElementById('zone-pill');
       const heartsPill = document.getElementById('hearts-pill');
+      const flyPill = document.getElementById('fly-pill');
       const mathPill = document.getElementById('math-pill');
       const statusPill = document.getElementById('status-pill');
       const hintBar = document.getElementById('hint-bar');
@@ -863,11 +865,36 @@
       const powers = {
         unlocked: false,
         flying: false,
+        flyTimeLeft: 0,
+        flyCooldown: 0,
         superSpeed: false,
         moonGravity: false,
         nightMode: false,
         hat: 'none'
       };
+
+      function triggerFlightToggle() {
+        if (!powers.unlocked) return;
+        if (powers.flying) {
+          powers.flying = false;
+          powers.flyTimeLeft = 0;
+          powers.flyCooldown = 15;
+          syncSettingsUI();
+          sfx.pop();
+          return;
+        }
+        if (powers.flyCooldown > 0) {
+          sfx.boing();
+          say(bean, `Flight recharging! ${Math.ceil(powers.flyCooldown)}s left!`, 2.2);
+          return;
+        }
+        powers.flying = true;
+        powers.flyTimeLeft = 5.0;
+        syncSettingsUI();
+        sfx.portal();
+        burst(bean.x, bean.y + 10, '#38bdf8', 14, 150);
+        say(bean, 'Flying for 5 seconds! 🕊️', 2.5);
+      }
 
       // World definitions (Hub + Captain's Office + 9 Portal Worlds!)
       const ZONES = {
@@ -1977,9 +2004,12 @@
         introOverlay.classList.add('hidden');
         storyPhase = 'sandbox';
         powers.unlocked = true;
-        powers.flying = true;
+        powers.flying = false;
+        powers.flyTimeLeft = 0;
+        powers.flyCooldown = 0;
         syncSettingsUI();
         ownerBtn.classList.remove('hidden');
+        flyPill.classList.remove('hidden');
         xxx.active = true;
         worm.active = false;
         vortex.active = false;
@@ -1995,8 +2025,25 @@
       }
 
       function syncSettingsUI() {
-        toggleFlyBtn.textContent = powers.flying ? 'ON' : 'OFF';
-        toggleFlyBtn.classList.toggle('on', powers.flying);
+        if (powers.flying) {
+          toggleFlyBtn.textContent = `ON (${Math.ceil(powers.flyTimeLeft)}s)`;
+          toggleFlyBtn.classList.add('on');
+          flyPill.textContent = `🕊️ Flying: ${powers.flyTimeLeft.toFixed(1)}s`;
+          flyPill.style.borderColor = '#38bdf8';
+          flyPill.style.color = '#7dd3fc';
+        } else if (powers.flyCooldown > 0) {
+          toggleFlyBtn.textContent = `WAIT ${Math.ceil(powers.flyCooldown)}s`;
+          toggleFlyBtn.classList.remove('on');
+          flyPill.textContent = `🕊️ Cooldown: ${Math.ceil(powers.flyCooldown)}s`;
+          flyPill.style.borderColor = 'rgba(255,255,255,0.18)';
+          flyPill.style.color = '#94a3b8';
+        } else {
+          toggleFlyBtn.textContent = 'OFF';
+          toggleFlyBtn.classList.remove('on');
+          flyPill.textContent = '🕊️ Fly: READY (F)';
+          flyPill.style.borderColor = '#4ade80';
+          flyPill.style.color = '#bbf7d0';
+        }
         toggleSpeedBtn.textContent = powers.superSpeed ? 'ON' : 'OFF';
         toggleSpeedBtn.classList.toggle('on', powers.superSpeed);
         toggleGravBtn.textContent = powers.moonGravity ? 'ON' : 'OFF';
@@ -2241,6 +2288,21 @@
         if (xxx.speechTimer > 0) xxx.speechTimer = Math.max(0, xxx.speechTimer - dt);
         if (bean.flopTimer > 0) bean.flopTimer = Math.max(0, bean.flopTimer - dt);
         if (bean.bubbleCooldown > 0) bean.bubbleCooldown = Math.max(0, bean.bubbleCooldown - dt);
+
+        // Flight duration (5s) & cooldown (15s)
+        if (powers.flying) {
+          powers.flyTimeLeft = Math.max(0, powers.flyTimeLeft - dt);
+          if (powers.flyTimeLeft <= 0) {
+            powers.flying = false;
+            powers.flyCooldown = 15.0;
+            sfx.boing();
+            say(bean, 'Flight over! Recharging for 15s...', 3.0);
+          }
+          syncSettingsUI();
+        } else if (powers.flyCooldown > 0) {
+          powers.flyCooldown = Math.max(0, powers.flyCooldown - dt);
+          syncSettingsUI();
+        }
 
         // Bubble riding in Bubble World
         if (bean.inBubble) {
@@ -3330,6 +3392,7 @@
         if (e.code === 'KeyG' && !e.repeat) doGrabOrThrow();
         if (e.code === 'KeyE' && !e.repeat) doEnterPortal();
         if (e.code === 'KeyQ' && !e.repeat) doFlop();
+        if (e.code === 'KeyF' && !e.repeat) triggerFlightToggle();
         if (e.code === 'KeyV' && !e.repeat) clearMonstersWithVortex();
         if (e.code === 'KeyT' && !e.repeat) {
           e.preventDefault();
@@ -3443,11 +3506,7 @@
         settingsPanel.classList.add('hidden');
       });
 
-      toggleFlyBtn.addEventListener('click', () => {
-        powers.flying = !powers.flying;
-        syncSettingsUI();
-        sfx.pop();
-      });
+      toggleFlyBtn.addEventListener('click', triggerFlightToggle);
       toggleSpeedBtn.addEventListener('click', () => {
         powers.superSpeed = !powers.superSpeed;
         syncSettingsUI();
