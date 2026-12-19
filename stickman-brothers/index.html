@@ -577,6 +577,7 @@
       <div class="hud">
         <div class="hud-pill" id="zone-pill">🌍 Server XXX — Hub</div>
         <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+          <div class="hud-pill" id="hearts-pill">❤️❤️❤️</div>
           <div class="hud-pill" id="math-pill">🧠 Solved: 0</div>
           <div class="hud-pill" id="status-pill">Bean</div>
         </div>
@@ -748,6 +749,7 @@
       const ctx = canvas.getContext('2d');
 
       const zonePill = document.getElementById('zone-pill');
+      const heartsPill = document.getElementById('hearts-pill');
       const mathPill = document.getElementById('math-pill');
       const statusPill = document.getElementById('status-pill');
       const hintBar = document.getElementById('hint-bar');
@@ -986,8 +988,39 @@
         speechTimer: 0,
         heldProp: null,
         inBubble: null,
-        bubbleCooldown: 0
+        bubbleCooldown: 0,
+        hp: 3
       };
+
+      function damageBean(sourceX, msg) {
+        if (hitCooldown > 0) return;
+        const z = ZONES[currentZone];
+        hitCooldown = 1.25;
+        bean.hp = Math.max(0, bean.hp - 1);
+        heartsPill.textContent = '❤️'.repeat(bean.hp) + '🖤'.repeat(3 - bean.hp);
+        sfx.roar();
+        burst(bean.x, bean.y, '#ef4444', 24, 220);
+        if (bean.hp <= 0) {
+          bean.hp = 3;
+          heartsPill.textContent = '❤️❤️❤️';
+          bean.inBubble = null;
+          bean.x = 150;
+          bean.y = z.groundY - 60 * z.scale;
+          bean.vx = 0;
+          bean.vy = -260;
+          bean.wobbleVel = -18;
+          // Push monsters away from spawn so Bean isn't trapped
+          for (const m of monsters) {
+            if (Math.abs(m.x - 150) < 220) m.x = 440;
+          }
+          say(bean, 'CHOMPED!! Respawning at start! 💀', 4.5);
+        } else {
+          bean.vx = (bean.x >= sourceX ? 1 : -1) * 380;
+          bean.vy = -380;
+          bean.wobbleVel = (bean.x >= sourceX ? 1 : -1) * 18;
+          say(bean, `${msg} (${bean.hp} ❤️ left!)`, 3.5);
+        }
+      }
 
       // XXX the Owner (AI Buddy)
       const xxx = {
@@ -1394,6 +1427,8 @@
         zonePill.textContent = z.name;
         bean.heldProp = null;
         bean.inBubble = null;
+        bean.hp = 3;
+        heartsPill.textContent = '❤️❤️❤️';
         bean.vx = 0;
         bean.vy = 0;
         bean.flopTimer = 0;
@@ -2145,6 +2180,9 @@
           // Worm chases Bean!
           const dir = bean.x < worm.x ? -1 : 1;
           worm.x += dir * 135 * dt;
+          if (Math.abs(bean.x - worm.x) < 44 && bean.y > worm.y - 165) {
+            damageBean(worm.x, 'CHOMP!! Run from the Giant Worm!');
+          }
           if (storyTimer <= 0) {
             storyPhase = 'vortex';
             storyTimer = 1.6;
@@ -2396,15 +2434,13 @@
           }
           m.x = Math.max(40, Math.min(z.width - 40, m.x));
 
-          const hitY = m.kind === 'worm' ? m.y - 55 : m.y;
-          if (hitCooldown <= 0 && Math.hypot(bean.x - m.x, bean.y - hitY) < m.r + 18 * z.scale) {
-            hitCooldown = 1.0;
-            bean.vx = (bean.x >= m.x ? 1 : -1) * 340;
-            bean.vy = -340;
-            bean.wobbleVel = 16;
-            sfx.boing();
-            burst(bean.x, bean.y, '#f43f5e', 14, 170);
-            say(bean, 'Whoa!! Monster bump!', 2.6);
+          const hitWorm = m.kind === 'worm'
+            && Math.abs(bean.x - m.x) < 34 + 16 * z.scale
+            && bean.y > m.y - 135 && bean.y < m.y + 15;
+          const hitOther = m.kind !== 'worm'
+            && Math.hypot(bean.x - m.x, bean.y - m.y) < m.r + 18 * z.scale;
+          if (hitWorm || hitOther) {
+            damageBean(m.x, m.kind === 'worm' ? 'CHOMP!! Giant Worm bit Bean!' : 'OUCH!! Monster hit!');
           }
         }
 
@@ -3262,15 +3298,13 @@
           }
           m.x = Math.max(40, Math.min(z.width - 40, m.x));
 
-          const hitY = m.kind === 'worm' ? m.y - 55 : m.y;
-          if (hitCooldown <= 0 && Math.hypot(bean.x - m.x, bean.y - hitY) < m.r + 18 * z.scale) {
-            hitCooldown = 1.0;
-            bean.vx = (bean.x >= m.x ? 1 : -1) * 340;
-            bean.vy = -340;
-            bean.wobbleVel = 16;
-            sfx.boing();
-            burst(bean.x, bean.y, '#f43f5e', 14, 170);
-            say(bean, 'Whoa!! Monster bump!', 2.6);
+          const hitWorm = m.kind === 'worm'
+            && Math.abs(bean.x - m.x) < 34 + 16 * z.scale
+            && bean.y > m.y - 135 && bean.y < m.y + 15;
+          const hitOther = m.kind !== 'worm'
+            && Math.hypot(bean.x - m.x, bean.y - m.y) < m.r + 18 * z.scale;
+          if (hitWorm || hitOther) {
+            damageBean(m.x, m.kind === 'worm' ? 'CHOMP!! Giant Worm bit Bean!' : 'OUCH!! Monster hit!');
           }
         }
 
