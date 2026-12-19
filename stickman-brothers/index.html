@@ -1624,8 +1624,11 @@
             { x: 80, y: z.groundY, target: 'hub', returnX: 2380, label: 'Back to Hub', color: '#94a3b8', kind: 'portal', open: true }
           ];
           obstacles = [
-            { kind: 'urchin', x: 540, y: 340, baseY: 340, amp: 85, speed: 2.0, phase: 0.4, r: 18 },
-            { kind: 'urchin', x: 1140, y: 300, baseY: 300, amp: 95, speed: 2.3, phase: 2.0, r: 18 }
+            { kind: 'invisibleorb', x: 540, y: 340, baseY: 340, amp: 85, speed: 2.0, phase: 0.4, r: 18 },
+            { kind: 'invisibleorb', x: 1140, y: 300, baseY: 300, amp: 95, speed: 2.3, phase: 2.0, r: 18 },
+            { kind: 'invisiblespike', x: 640, y: z.groundY - 12, minX: 640, maxX: 640, vx: 0, r: 22 },
+            { kind: 'invisiblespike', x: 960, y: z.groundY - 12, minX: 960, maxX: 960, vx: 0, r: 22 },
+            { kind: 'invisiblespike', x: 1320, y: z.groundY - 12, minX: 1320, maxX: 1320, vx: 0, r: 22 }
           ];
           questNodes = [
             { kind: 'clue', idx: 0, x: 430, y: 420, label: 'Invisible Sparkle #1', solved: false, value: null },
@@ -2335,9 +2338,9 @@
         // Obstacles update & collision
         if (hitCooldown > 0) hitCooldown = Math.max(0, hitCooldown - dt);
         for (const ob of obstacles) {
-          if (ob.kind === 'urchin' || ob.kind === 'fireball') {
+          if (ob.kind === 'urchin' || ob.kind === 'fireball' || ob.kind === 'invisibleorb') {
             ob.y = ob.baseY + Math.sin(worldTime * ob.speed + ob.phase) * ob.amp;
-          } else {
+          } else if (ob.vx !== 0) {
             ob.x += ob.vx * dt;
             if (ob.x < ob.minX) { ob.x = ob.minX; ob.vx = Math.abs(ob.vx); }
             if (ob.x > ob.maxX) { ob.x = ob.maxX; ob.vx = -Math.abs(ob.vx); }
@@ -2352,7 +2355,7 @@
             bean.wobbleVel = -16;
             sfx.roar();
             burst(ob.x, ob.y, '#f43f5e', 18, 190);
-            say(bean, 'Zap! Watch out for obstacles!', 2.2);
+            say(bean, ob.kind === 'invisiblespike' ? 'Ouch! Invisible spikes!' : ob.kind === 'invisibleorb' ? 'Whoa! Invisible obstacle!' : 'Zap! Watch out for obstacles!', 3.2);
           }
         }
 
@@ -2873,15 +2876,8 @@
             ctx.fill();
             ctx.stroke();
           } else if (p.kind === 'invisible') {
-            const dist = Math.abs(bean.x - (p.x + p.w / 2));
-            const alpha = dist < 220 ? 0.55 : 0.16;
-            ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
-            ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.4})`;
-            ctx.setLineDash([6, 6]);
-            ctx.lineWidth = 2.5;
-            ctx.strokeRect(p.x, p.y, p.w, p.h);
-            ctx.fillRect(p.x, p.y, p.w, p.h);
-            ctx.setLineDash([]);
+            // Truly 100% invisible platforms!
+            continue;
           } else if (p.kind === 'giantwood') {
             ctx.fillStyle = '#b45309';
             ctx.strokeStyle = '#0f172a';
@@ -2976,6 +2972,7 @@
 
         // Obstacles
         for (const ob of obstacles) {
+          if (ob.kind === 'invisibleorb' || ob.kind === 'invisiblespike') continue;
           ctx.save();
           ctx.translate(ob.x, ob.y);
           if (ob.kind === 'laser') {
