@@ -638,15 +638,15 @@
         </div>
       </div>
 
-      <!-- 4th-Grade Math Lock Overlay -->
+      <!-- Quest Mystery Overlay -->
       <div class="overlay hidden" id="math-overlay">
-        <div class="comic-card" id="math-card">
-          <span class="math-badge">🔒 4TH-GRADE MATH LOCK</span>
-          <p class="comic-sub" id="math-action-label" style="font-weight:800;color:#0f172a;">Solve to unlock!</p>
-          <div class="math-question" id="math-question">7 × 8 = ?</div>
+        <div class="comic-card" id="math-card" style="max-width:560px;">
+          <span class="math-badge">🧩 QUEST MYSTERY</span>
+          <p class="comic-sub" id="math-action-label" style="font-weight:800;color:#0f172a;">Solve the mystery!</p>
+          <div class="math-question" id="math-question" style="font-size:clamp(1.05rem,2.6vw,1.35rem);"></div>
           <form class="math-form" id="math-form">
             <input class="math-input" id="math-input" type="number" inputmode="numeric" autocomplete="off" placeholder="?" required>
-            <button class="btn-primary" type="submit">Unlock!</button>
+            <button class="btn-primary" type="submit">Solve!</button>
           </form>
           <div class="math-feedback" id="math-feedback"></div>
           <button class="btn-link" id="math-cancel-btn" type="button">Cancel (Esc)</button>
@@ -658,7 +658,7 @@
         <div class="comic-card" style="max-width:560px;">
           <span class="math-badge">📜 XXX'S OWNER MISSIONS</span>
           <div class="comic-title" style="font-size:1.45rem;">Quest Board</div>
-          <p class="comic-sub">Dodge obstacles, solve <strong>2 Math Clues</strong> in each world, and combine them to unlock the <strong>Final Vault</strong>!</p>
+          <p class="comic-sub">Explore each world, dodge obstacles, inspect the <strong>2 Clues</strong>, and use your brain to solve the <strong>Final Mystery</strong>!</p>
           <div id="quest-list" style="width:100%;display:flex;flex-direction:column;gap:0.5rem;text-align:left;"></div>
           <button class="btn-primary" id="close-quests-btn" type="button">Back to Game</button>
         </div>
@@ -666,12 +666,12 @@
 
       <!-- Mission Briefing Overlay (stays open until Maxim clicks Let's Go!) -->
       <div class="overlay hidden" id="briefing-overlay">
-        <div class="comic-card" style="max-width:500px;">
+        <div class="comic-card" style="max-width:520px;">
           <span class="math-badge">📜 MISSION FROM XXX (THE OWNER)</span>
           <div class="comic-title" id="briefing-title" style="font-size:1.55rem;">Mission Title</div>
           <p class="comic-sub" id="briefing-desc" style="font-size:1.02rem;color:#0f172a;font-weight:600;"></p>
           <p class="comic-sub" style="font-size:0.86rem;background:#e0f2fe;padding:0.55rem 0.85rem;border-radius:0.65rem;border:2px solid #0f172a;">
-            Walk up to each glowing <strong>Clue</strong> and press <strong>E</strong> to solve it, then unlock the <strong>Final Vault</strong>!
+            Inspect both glowing <strong>Clues</strong> (press <strong>E</strong>) to gather the facts, then solve the <strong>Final Mystery</strong> at the end!
           </p>
           <button class="btn-primary" id="briefing-go-btn" type="button">Let's Go! &rarr;</button>
         </div>
@@ -877,27 +877,27 @@
       let questNodes = [];
       let hitCooldown = 0;
 
-      // XXX's Owner Quests (one per world!)
+      // XXX's Owner Quests (one integrated mathematical mystery per world!)
       const QUEST_DEFS = {
         captain: {
-          title: 'The Missing Passcode',
+          title: 'Fix the UFO Power Core',
           world: 'Captain\'s Office',
-          desc: 'Dodge the security lasers on the zig-zag ramps, hack 2 Clue Terminals, and unlock the Captain\'s Vault!'
+          desc: 'Dodge the sweeping security lasers, inspect both Battery Engines to see how many power cells they hold, and enter the TOTAL power at the Captain\'s Console!'
         },
         bubble: {
-          title: 'Sir Bubble\'s Lost Crown',
+          title: 'Sir Bubble\'s Gem Riddle',
           world: 'Bubble World',
-          desc: 'Avoid the floating spiky urchins, unlock 2 Clue Orbs across the bubbles, and open the Golden Bubble Chest!'
+          desc: 'Avoid the floating spiky urchins, inspect the Blue & Gold Bubble Clusters to count their gems, and unlock the Golden Bubble Chest!'
         },
         slimy: {
-          title: 'The Slime King\'s Recipe',
+          title: 'The Slime King\'s Potion',
           world: 'Slimy World',
-          desc: 'Dodge the spiky slimes, bounce to 2 Ingredient Jars, and solve the Slime Cauldron\'s Final Code!'
+          desc: 'Dodge the spiky slimes, bounce to check both Slime Ingredient Jars, and figure out how many MORE drops the Slime King needs!'
         },
         tiny: {
-          title: 'The Tiny Town Mystery',
+          title: 'Tiny Town Pizza Party',
           world: 'Tiny World',
-          desc: 'Jump over the runaway toy cars, inspect 2 Tiny Clue Signs, and open the Mayor\'s Vault!'
+          desc: 'Jump over the runaway toy cars, read both Tiny Town Signs, and tell the Mayor how many whole pizzas to order so everyone gets their slices!'
         }
       };
 
@@ -907,7 +907,73 @@
       } catch {
         questsDone = {};
       }
-      let activeQuestState = { clue1: null, clue2: null, done: false };
+      let activeQuestState = { clue1: null, clue2: null, done: false, puzzle: null };
+
+      function buildWorldPuzzle(zoneKey) {
+        if (zoneKey === 'captain') {
+          const p1 = randInt(3, 6), c1 = randInt(4, 8);
+          const p2 = randInt(3, 6), c2 = randInt(4, 8);
+          const total = p1 * c1 + p2 * c2;
+          return {
+            clue1Text: `Engine #1 has ${p1} packs of ${c1} power cells.`,
+            clue2Text: `Engine #2 has ${p2} packs of ${c2} power cells.`,
+            short1: `${p1}×${c1} cells`,
+            short2: `${p2}×${c2} cells`,
+            question: `Engine #1 has ${p1} packs of ${c1} cells, and Engine #2 has ${p2} packs of ${c2} cells. How many power cells is that in TOTAL?`,
+            answer: total,
+            hint: `First find Engine #1 (${p1} × ${c1}), then Engine #2 (${p2} × ${c2}), then add both together!`
+          };
+        }
+        if (zoneKey === 'bubble') {
+          const bCount = randInt(3, 7), bGems = randInt(4, 7);
+          const gCount = randInt(2, 6), gGems = randInt(5, 9);
+          const total = bCount * bGems + gCount * gGems;
+          return {
+            clue1Text: `Blue Cluster: ${bCount} bubbles with ${bGems} gems each.`,
+            clue2Text: `Gold Cluster: ${gCount} bubbles with ${gGems} gems each.`,
+            short1: `${bCount}×${bGems} gems`,
+            short2: `${gCount}×${gGems} gems`,
+            question: `There are ${bCount} Blue Bubbles (${bGems} gems each) and ${gCount} Gold Bubbles (${gGems} gems each). How many gems are inside the chest in total?`,
+            answer: total,
+            hint: `Multiply ${bCount} × ${bGems} for Blue, multiply ${gCount} × ${gGems} for Gold, then add them!`
+          };
+        }
+        if (zoneKey === 'slimy') {
+          const target = 100;
+          const b1 = randInt(2, 4), d1 = randInt(8, 12);
+          const b2 = randInt(2, 4), d2 = randInt(6, 10);
+          const already = b1 * d1 + b2 * d2;
+          const needed = target - already;
+          return {
+            clue1Text: `Jar #1 poured ${b1} scoops of ${d1} slime drops.`,
+            clue2Text: `Jar #2 poured ${b2} scoops of ${d2} slime drops.`,
+            short1: `${b1}×${d1} drops`,
+            short2: `${b2}×${d2} drops`,
+            question: `The Mega-Bounce Potion needs ${target} drops total! Jar #1 added ${b1} scoops of ${d1}, and Jar #2 added ${b2} scoops of ${d2}. How many MORE drops do we need?`,
+            answer: needed,
+            hint: `Find how many drops are already in (${b1}×${d1} + ${b2}×${d2}), then subtract from ${target}!`
+          };
+        }
+        if (zoneKey === 'tiny') {
+          const houses = randInt(3, 6) * 2; // even: 6, 8, 10, 12
+          const perHouse = 4;
+          const slicesEach = 2;
+          const slicesPerPizza = 8;
+          const totalPeople = houses * perHouse;
+          const totalSlices = totalPeople * slicesEach;
+          const pizzas = totalSlices / slicesPerPizza;
+          return {
+            clue1Text: `Tiny Town has ${houses} tiny houses with ${perHouse} stickmen in each house.`,
+            clue2Text: `Every stickman wants ${slicesEach} slices, and each pizza has ${slicesPerPizza} slices.`,
+            short1: `${houses} houses × ${perHouse}`,
+            short2: `${slicesEach} slices each (${slicesPerPizza}/pizza)`,
+            question: `${houses} houses have ${perHouse} tiny stickmen each. Every stickman eats ${slicesEach} slices, and 1 pizza has ${slicesPerPizza} slices. How many pizzas should the Mayor order?`,
+            answer: pizzas,
+            hint: `Step 1: Find total stickmen (${houses} × ${perHouse}). Step 2: Multiply by ${slicesEach} slices. Step 3: Divide by ${slicesPerPizza}!`
+          };
+        }
+        return null;
+      }
 
       function getCompletedCount() {
         return Object.keys(QUEST_DEFS).filter(k => questsDone[k]).length;
@@ -931,11 +997,17 @@
             missionBanner.textContent = `🏆 World Complete! Head back to the Hub to pick your next Quest!`;
             missionBanner.classList.remove('hidden');
           } else {
-            const c1 = activeQuestState.clue1 !== null ? `${activeQuestState.clue1} ✓` : '🔒';
-            const c2 = activeQuestState.clue2 !== null ? `${activeQuestState.clue2} ✓` : '🔒';
-            const v = (activeQuestState.clue1 !== null && activeQuestState.clue2 !== null) ? 'OPEN VAULT!' : '🔒';
-            statusPill.textContent = `📜 Clue 1: ${c1} • Clue 2: ${c2} • Vault: ${v}`;
-            missionBanner.textContent = `📜 ${q.title}: ${q.desc}`;
+            const p = activeQuestState.puzzle;
+            const c1 = activeQuestState.clue1 ? `${p.short1} ✓` : 'Find Clue 1';
+            const c2 = activeQuestState.clue2 ? `${p.short2} ✓` : 'Find Clue 2';
+            const v = (activeQuestState.clue1 && activeQuestState.clue2) ? 'SOLVE VAULT!' : '🔒';
+            statusPill.textContent = `📜 ${c1} • ${c2} • ${v}`;
+            const notes = [];
+            if (activeQuestState.clue1) notes.push(`Clue 1: ${p.clue1Text}`);
+            if (activeQuestState.clue2) notes.push(`Clue 2: ${p.clue2Text}`);
+            missionBanner.textContent = notes.length > 0
+              ? `📓 ${notes.join('  |  ')}`
+              : `📜 ${q.title}: ${q.desc}`;
             missionBanner.classList.remove('hidden');
           }
         } else {
@@ -1044,7 +1116,12 @@
         obstacles = [];
         questNodes = [];
         hitCooldown = 0;
-        activeQuestState = { clue1: null, clue2: null, done: !!questsDone[zoneKey] };
+        activeQuestState = {
+          clue1: false,
+          clue2: false,
+          done: !!questsDone[zoneKey],
+          puzzle: buildWorldPuzzle(zoneKey)
+        };
 
         if (zoneKey === 'hub') {
           bean.x = spawnX !== null ? spawnX : 160;
@@ -1402,7 +1479,7 @@
         introOverlay.classList.add('hidden');
         storyPhase = 'sandbox';
         powers.unlocked = true;
-        powers.flying = false;
+        powers.flying = true;
         syncSettingsUI();
         ownerBtn.classList.remove('hidden');
         xxx.active = true;
@@ -1514,44 +1591,40 @@
         // First check if Bean is near a Quest Clue or Final Vault!
         for (const qn of questNodes) {
           if (Math.hypot(bean.x - qn.x, bean.y - (qn.y - 30)) < 85) {
+            const puz = activeQuestState.puzzle;
             if (qn.kind === 'clue') {
-              if (qn.solved) {
-                say(bean, `Already got Clue #${qn.idx + 1}: ${qn.value}!`, 2.0);
-                return;
-              }
-              requireMath(`decode ${qn.label}`, () => {
-                const clueVal = randInt(12, 48);
+              const clueText = qn.idx === 0 ? puz.clue1Text : puz.clue2Text;
+              if (!qn.solved) {
                 qn.solved = true;
-                qn.value = clueVal;
-                if (qn.idx === 0) activeQuestState.clue1 = clueVal;
-                else activeQuestState.clue2 = clueVal;
-                burst(qn.x, qn.y - 30, '#38bdf8', 22, 200);
-                say(bean, `Got Clue #${qn.idx + 1} = ${clueVal}!`, 3.0);
-                if (activeQuestState.clue1 !== null && activeQuestState.clue2 !== null && xxx.active) {
-                  say(xxx, 'Both Clues found! Now open the Final Vault!', 3.6);
-                }
+                qn.value = '✓';
+                if (qn.idx === 0) activeQuestState.clue1 = true;
+                else activeQuestState.clue2 = true;
+                sfx.pop();
+                burst(qn.x, qn.y - 30, '#38bdf8', 18, 170);
                 updateQuestUI();
-              });
+              }
+              say(bean, `Clue #${qn.idx + 1}: ${clueText}`, 8.0);
+              if (activeQuestState.clue1 && activeQuestState.clue2 && xxx.active) {
+                say(xxx, 'You found both Clues! Head to the Final Vault to solve the mystery!', 7.5);
+              }
               return;
             }
             if (qn.kind === 'vault') {
               if (qn.solved) {
-                say(bean, 'We already unlocked this Quest Vault! 🏆', 2.2);
+                say(bean, 'We already solved this World\'s Mystery! 🏆', 5.0);
                 return;
               }
-              if (activeQuestState.clue1 === null || activeQuestState.clue2 === null) {
+              if (!activeQuestState.clue1 || !activeQuestState.clue2) {
                 sfx.boing();
-                say(bean, 'I need BOTH Clue numbers before opening the Vault!', 2.8);
+                say(bean, 'Inspect BOTH glowing Clues first so we have all the facts!', 6.0);
                 return;
               }
-              const c1 = activeQuestState.clue1;
-              const c2 = activeQuestState.clue2;
               const finalTask = {
-                q: `FINAL QUEST CODE: Clue 1 (${c1}) + Clue 2 (${c2}) = ?`,
-                a: c1 + c2,
-                hint: `Hint: Add your two clues together: ${c1} + ${c2}!`
+                q: puz.question,
+                a: puz.answer,
+                hint: puz.hint
               };
-              requireMath(`open ${qn.label} 🏆`, () => {
+              requireMath(`solve ${qn.label} 🏆`, () => {
                 qn.solved = true;
                 activeQuestState.done = true;
                 questsDone[currentZone] = true;
@@ -1559,12 +1632,12 @@
                 burst(qn.x, qn.y - 40, '#fbbf24', 36, 260);
                 burst(qn.x, qn.y - 40, '#f472b6', 28, 240);
                 burst(qn.x, qn.y - 40, '#4ade80', 28, 240);
-                say(bean, `QUEST COMPLETE!! 🏆 (${getCompletedCount()}/4)`, 4.0);
+                say(bean, `WORLD COMPLETE!! 🏆 (${getCompletedCount()}/4)`, 7.0);
                 const nextK = getNextQuestKey();
                 if (xxx.active) {
                   say(xxx, nextK
-                    ? `Amazing job, Bean! Next mission: ${QUEST_DEFS[nextK].world}!`
-                    : 'UNBELIEVABLE! You completed ALL 4 Owner Quests!! 🏆', 5.0);
+                    ? `Brilliant thinking, Bean! Next mission: ${QUEST_DEFS[nextK].world}!`
+                    : 'UNBELIEVABLE! You solved ALL 4 World Mysteries!! 🏆', 8.0);
                 }
                 updateQuestUI();
               }, finalTask);
@@ -1577,18 +1650,11 @@
           if (Math.hypot(bean.x - p.x, bean.y - (p.y - 45)) < 85) {
             if (!p.open) {
               sfx.boing();
-              say(bean, `${p.label} is coming in Version 2!`, 2.4);
+              say(bean, `${p.label} is coming in Version 2!`, 4.5);
               return;
             }
-            if (p.target === 'hub') {
-              sfx.portal();
-              setupZone(p.target, p.returnX !== undefined ? p.returnX : null);
-              return;
-            }
-            requireMath(`enter ${p.label}`, () => {
-              sfx.portal();
-              setupZone(p.target, p.returnX !== undefined ? p.returnX : null);
-            });
+            sfx.portal();
+            setupZone(p.target, p.returnX !== undefined ? p.returnX : null);
             return;
           }
         }
@@ -1862,9 +1928,9 @@
           }
         }
         if (nearQuest) {
-          hintBar.textContent = nearQuest.solved
-            ? `✓ ${nearQuest.label} already solved!`
-            : `Press [E] to solve ${nearQuest.label}!`;
+          hintBar.textContent = nearQuest.kind === 'clue'
+            ? (nearQuest.solved ? `Press [E] to re-read ${nearQuest.label}` : `Press [E] to inspect ${nearQuest.label}!`)
+            : (nearQuest.solved ? `✓ ${nearQuest.label} solved! 🏆` : `Press [E] to solve ${nearQuest.label}!`);
         } else if (nearPortal) {
           hintBar.textContent = nearPortal.open
             ? `Press [E] to enter ${nearPortal.label}!`
