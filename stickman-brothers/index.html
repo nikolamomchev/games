@@ -426,6 +426,74 @@
       width: 60px;
       height: 60px;
     }
+
+    /* Math Lock Modal */
+    .math-badge {
+      display: inline-block;
+      background: #fef08a;
+      color: #854d0e;
+      border: 2px solid #0f172a;
+      border-radius: 999px;
+      padding: 0.2rem 0.75rem;
+      font-size: 0.76rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+    }
+
+    .math-question {
+      font-size: clamp(1.35rem, 3.8vw, 2rem);
+      font-weight: 900;
+      color: #0f172a;
+      background: #e0f2fe;
+      border: 3px solid #0f172a;
+      border-radius: 0.85rem;
+      padding: 0.8rem 1.15rem;
+      width: 100%;
+      line-height: 1.3;
+    }
+
+    .math-form {
+      display: flex;
+      gap: 0.6rem;
+      width: 100%;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .math-input {
+      width: 130px;
+      font-size: 1.45rem;
+      font-weight: 900;
+      text-align: center;
+      padding: 0.55rem 0.75rem;
+      border: 3px solid #0f172a;
+      border-radius: 0.75rem;
+      color: #0f172a;
+      background: #ffffff;
+      outline: none;
+    }
+
+    .math-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45);
+    }
+
+    .math-feedback {
+      min-height: 1.35em;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #be123c;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    .shake {
+      animation: shake 0.25s ease;
+    }
   </style>
 </head>
 <body>
@@ -437,6 +505,7 @@
       </div>
       <div class="topbar-right">
         <button id="hub-btn" class="icon-btn" type="button" title="Return to Server XXX Hub">Hub</button>
+        <button id="quests-btn" class="icon-btn" type="button" title="View XXX's Quests">📜 Quests (0/4)</button>
         <button id="owner-btn" class="icon-btn owner-btn hidden" type="button" title="XXX's Owner Settings (Tab)">⚙️ Owner Settings</button>
         <button id="story-btn" class="icon-btn" type="button" title="Replay Comic Intro">Replay Intro</button>
         <button id="touch-btn" class="icon-btn" type="button">Touch Pad</button>
@@ -449,7 +518,10 @@
 
       <div class="hud">
         <div class="hud-pill" id="zone-pill">🌍 Server XXX — Hub</div>
-        <div class="hud-pill" id="status-pill">Bean</div>
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+          <div class="hud-pill" id="math-pill">🧠 Solved: 0</div>
+          <div class="hud-pill" id="status-pill">Bean</div>
+        </div>
       </div>
 
       <div class="controls-hint" id="hint-bar">
@@ -464,7 +536,7 @@
         </div>
         <div class="setting-row">
           <span>🕊️ Flying Mode</span>
-          <button id="toggle-fly" class="toggle-btn on" type="button">ON</button>
+          <button id="toggle-fly" class="toggle-btn" type="button">OFF</button>
         </div>
         <div class="setting-row">
           <span>⚡ Super Speed</span>
@@ -545,6 +617,32 @@
           <p class="comic-sub" id="server-msg" style="min-height:1.3em;color:#be123c;font-weight:700"></p>
         </div>
       </div>
+
+      <!-- 4th-Grade Math Lock Overlay -->
+      <div class="overlay hidden" id="math-overlay">
+        <div class="comic-card" id="math-card">
+          <span class="math-badge">🔒 4TH-GRADE MATH LOCK</span>
+          <p class="comic-sub" id="math-action-label" style="font-weight:800;color:#0f172a;">Solve to unlock!</p>
+          <div class="math-question" id="math-question">7 × 8 = ?</div>
+          <form class="math-form" id="math-form">
+            <input class="math-input" id="math-input" type="number" inputmode="numeric" autocomplete="off" placeholder="?" required>
+            <button class="btn-primary" type="submit">Unlock!</button>
+          </form>
+          <div class="math-feedback" id="math-feedback"></div>
+          <button class="btn-link" id="math-cancel-btn" type="button">Cancel (Esc)</button>
+        </div>
+      </div>
+
+      <!-- XXX's Quest Board Overlay -->
+      <div class="overlay hidden" id="quest-overlay">
+        <div class="comic-card" style="max-width:560px;">
+          <span class="math-badge">📜 XXX'S OWNER MISSIONS</span>
+          <div class="comic-title" style="font-size:1.45rem;">Quest Board</div>
+          <p class="comic-sub">Dodge obstacles, solve <strong>2 Math Clues</strong> in each world, and combine them to unlock the <strong>Final Vault</strong>!</p>
+          <div id="quest-list" style="width:100%;display:flex;flex-direction:column;gap:0.5rem;text-align:left;"></div>
+          <button class="btn-primary" id="close-quests-btn" type="button">Back to Game</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -554,6 +652,7 @@
       const ctx = canvas.getContext('2d');
 
       const zonePill = document.getElementById('zone-pill');
+      const mathPill = document.getElementById('math-pill');
       const statusPill = document.getElementById('status-pill');
       const hintBar = document.getElementById('hint-bar');
       const ownerBtn = document.getElementById('owner-btn');
@@ -563,6 +662,20 @@
       const introStep1 = document.getElementById('intro-step-1');
       const introStep2 = document.getElementById('intro-step-2');
       const serverMsg = document.getElementById('server-msg');
+
+      const mathOverlay = document.getElementById('math-overlay');
+      const mathCard = document.getElementById('math-card');
+      const mathActionLabel = document.getElementById('math-action-label');
+      const mathQuestion = document.getElementById('math-question');
+      const mathForm = document.getElementById('math-form');
+      const mathInput = document.getElementById('math-input');
+      const mathFeedback = document.getElementById('math-feedback');
+      const mathCancelBtn = document.getElementById('math-cancel-btn');
+
+      const questsBtn = document.getElementById('quests-btn');
+      const questOverlay = document.getElementById('quest-overlay');
+      const questListEl = document.getElementById('quest-list');
+      const closeQuestsBtn = document.getElementById('close-quests-btn');
 
       const toggleFlyBtn = document.getElementById('toggle-fly');
       const toggleSpeedBtn = document.getElementById('toggle-speed');
@@ -719,6 +832,87 @@
       let npcs = [];
       let bubbles = [];
       let particles = [];
+      let obstacles = [];
+      let questNodes = [];
+      let hitCooldown = 0;
+
+      // XXX's Owner Quests (one per world!)
+      const QUEST_DEFS = {
+        captain: {
+          title: 'The Missing Passcode',
+          world: 'Captain\'s Office',
+          desc: 'Dodge the security lasers on the zig-zag ramps, hack 2 Clue Terminals, and unlock the Captain\'s Vault!'
+        },
+        bubble: {
+          title: 'Sir Bubble\'s Lost Crown',
+          world: 'Bubble World',
+          desc: 'Avoid the floating spiky urchins, unlock 2 Clue Orbs across the bubbles, and open the Golden Bubble Chest!'
+        },
+        slimy: {
+          title: 'The Slime King\'s Recipe',
+          world: 'Slimy World',
+          desc: 'Dodge the spiky slimes, bounce to 2 Ingredient Jars, and solve the Slime Cauldron\'s Final Code!'
+        },
+        tiny: {
+          title: 'The Tiny Town Mystery',
+          world: 'Tiny World',
+          desc: 'Jump over the runaway toy cars, inspect 2 Tiny Clue Signs, and open the Mayor\'s Vault!'
+        }
+      };
+
+      let questsDone = {};
+      try {
+        questsDone = JSON.parse(localStorage.getItem('stickmanQuestsDone') || '{}');
+      } catch {
+        questsDone = {};
+      }
+      let activeQuestState = { clue1: null, clue2: null, done: false };
+
+      function getCompletedCount() {
+        return Object.keys(QUEST_DEFS).filter(k => questsDone[k]).length;
+      }
+
+      function getNextQuestKey() {
+        return Object.keys(QUEST_DEFS).find(k => !questsDone[k]) || null;
+      }
+
+      function updateQuestUI() {
+        const doneCount = getCompletedCount();
+        questsBtn.textContent = `📜 Quests (${doneCount}/4)`;
+        if (storyPhase !== 'sandbox') return;
+        if (QUEST_DEFS[currentZone]) {
+          if (questsDone[currentZone] || activeQuestState.done) {
+            statusPill.textContent = `🏆 ${QUEST_DEFS[currentZone].title} — COMPLETE!`;
+          } else {
+            const c1 = activeQuestState.clue1 !== null ? `${activeQuestState.clue1} ✓` : '🔒';
+            const c2 = activeQuestState.clue2 !== null ? `${activeQuestState.clue2} ✓` : '🔒';
+            const v = (activeQuestState.clue1 !== null && activeQuestState.clue2 !== null) ? 'OPEN VAULT!' : '🔒';
+            statusPill.textContent = `📜 Clue 1: ${c1} • Clue 2: ${c2} • Vault: ${v}`;
+          }
+        } else {
+          const nextK = getNextQuestKey();
+          statusPill.textContent = nextK
+            ? `🏆 Quests: ${doneCount}/4 • Next: ${QUEST_DEFS[nextK].world}`
+            : '🏆 ALL 4 QUESTS MASTERED!';
+        }
+      }
+
+      function renderQuestBoard() {
+        questListEl.innerHTML = '';
+        Object.entries(QUEST_DEFS).forEach(([key, q]) => {
+          const isDone = !!questsDone[key];
+          const row = document.createElement('div');
+          row.style.cssText = `padding:0.6rem 0.75rem;border-radius:0.7rem;border:2px solid #0f172a;background:${isDone ? '#dcfce7' : '#f1f5f9'};`;
+          row.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:0.9rem;color:#0f172a;">
+              <span>${isDone ? '🏆' : '📜'} ${q.world}: ${q.title}</span>
+              <span style="font-size:0.75rem;color:${isDone ? '#15803d' : '#2563eb'};">${isDone ? 'COMPLETE!' : 'ACTIVE'}</span>
+            </div>
+            <div style="font-size:0.8rem;color:#334155;margin-top:0.2rem;">${q.desc}</div>
+          `;
+          questListEl.appendChild(row);
+        });
+      }
 
       function say(who, text, dur = 2.6) {
         who.speech = text;
@@ -779,6 +973,10 @@
         npcs = [];
         bubbles = [];
         particles = [];
+        obstacles = [];
+        questNodes = [];
+        hitCooldown = 0;
+        activeQuestState = { clue1: null, clue2: null, done: !!questsDone[zoneKey] };
 
         if (zoneKey === 'hub') {
           bean.x = spawnX !== null ? spawnX : 160;
@@ -835,7 +1033,17 @@
           portals = [
             { x: 90, y: z.groundY, target: 'hub', returnX: 1175, label: 'Back to Hub', color: '#38bdf8', kind: 'door', open: true }
           ];
-          say(bean, 'Wow! That\'s incredible!', 2.8);
+          obstacles = [
+            { kind: 'laser', x: 430, y: 400, minX: 355, maxX: 520, vx: 95, r: 16 },
+            { kind: 'laser', x: 630, y: 320, minX: 545, maxX: 710, vx: -110, r: 16 }
+          ];
+          questNodes = [
+            { kind: 'clue', idx: 0, x: 440, y: 430, label: 'Clue Terminal #1', solved: false, value: null },
+            { kind: 'clue', idx: 1, x: 630, y: 350, label: 'Clue Terminal #2', solved: false, value: null },
+            { kind: 'vault', x: 1030, y: 270, label: 'Captain\'s Vault', solved: !!questsDone.captain }
+          ];
+          say(bean, 'Wow! Dodge the lasers and find the 2 Clue Terminals!', 3.2);
+          if (xxx.active) say(xxx, 'Mission: Hack 2 Clues & unlock the Captain\'s Vault!', 3.6);
         } else if (zoneKey === 'bubble') {
           bean.x = 160;
           bean.y = z.groundY - 60;
@@ -857,7 +1065,18 @@
           portals = [
             { x: 80, y: z.groundY, target: 'hub', returnX: 1650, label: 'Back to Hub', color: '#38bdf8', kind: 'portal', open: true }
           ];
-          say(bean, 'Welcome to Bubble World! 🫧', 2.8);
+          obstacles = [
+            { kind: 'urchin', x: 660, y: 310, baseY: 310, amp: 95, speed: 2.2, phase: 0, r: 20 },
+            { kind: 'urchin', x: 1090, y: 290, baseY: 290, amp: 105, speed: 2.5, phase: 1.8, r: 20 },
+            { kind: 'urchin', x: 1470, y: 340, baseY: 340, amp: 85, speed: 2.1, phase: 3.0, r: 20 }
+          ];
+          questNodes = [
+            { kind: 'clue', idx: 0, x: 515, y: 370, label: 'Bubble Clue #1', solved: false, value: null },
+            { kind: 'clue', idx: 1, x: 900, y: 280, label: 'Bubble Clue #2', solved: false, value: null },
+            { kind: 'vault', x: 1320, y: 340, label: 'Golden Bubble Chest', solved: !!questsDone.bubble }
+          ];
+          say(bean, 'Bubble World! Dodge the spiky urchins!', 3.0);
+          if (xxx.active) say(xxx, 'Mission: Find 2 Bubble Clues & unlock the Golden Chest!', 3.6);
         } else if (zoneKey === 'slimy') {
           bean.x = 160;
           bean.y = z.groundY - 60;
@@ -878,7 +1097,18 @@
           portals = [
             { x: 80, y: z.groundY, target: 'hub', returnX: 1850, label: 'Back to Hub', color: '#4ade80', kind: 'portal', open: true }
           ];
-          say(bean, 'Eww! Slimy World! 🟢', 2.8);
+          obstacles = [
+            { kind: 'spikyslime', x: 520, y: z.groundY - 18, minX: 380, maxX: 700, vx: 120, r: 19 },
+            { kind: 'spikyslime', x: 980, y: z.groundY - 18, minX: 780, maxX: 1200, vx: -135, r: 19 },
+            { kind: 'spikyslime', x: 1420, y: z.groundY - 18, minX: 1240, maxX: 1620, vx: 115, r: 19 }
+          ];
+          questNodes = [
+            { kind: 'clue', idx: 0, x: 440, y: 430, label: 'Slime Jar #1', solved: false, value: null },
+            { kind: 'clue', idx: 1, x: 1050, y: 260, label: 'Slime Jar #2', solved: false, value: null },
+            { kind: 'vault', x: 1430, y: 380, label: 'Slime King\'s Cauldron', solved: !!questsDone.slimy }
+          ];
+          say(bean, 'Eww! Slimy World! Watch out for spiky slimes!', 3.0);
+          if (xxx.active) say(xxx, 'Mission: Bounce to 2 Slime Jars & unlock the Cauldron!', 3.6);
         } else if (zoneKey === 'tiny') {
           bean.x = 180;
           bean.y = z.groundY - 95;
@@ -899,7 +1129,17 @@
           portals = [
             { x: 80, y: z.groundY, target: 'hub', returnX: 2050, label: 'Back to Hub', color: '#fbbf24', kind: 'portal', open: true }
           ];
-          say(bean, 'Hm? Everyone is SO tiny!', 3.0);
+          obstacles = [
+            { kind: 'toycar', x: 760, y: z.groundY - 16, minX: 430, maxX: 1050, vx: -175, r: 18 },
+            { kind: 'toycar', x: 1320, y: z.groundY - 16, minX: 980, maxX: 1580, vx: 195, r: 18 }
+          ];
+          questNodes = [
+            { kind: 'clue', idx: 0, x: 565, y: 455, label: 'Tiny Clue Sign #1', solved: false, value: null },
+            { kind: 'clue', idx: 1, x: 945, y: 455, label: 'Tiny Clue Sign #2', solved: false, value: null },
+            { kind: 'vault', x: 1540, y: z.groundY, label: 'Mayor\'s Tiny Vault', solved: !!questsDone.tiny }
+          ];
+          say(bean, 'Hm? Jump over the zooming toy cars!', 3.0);
+          if (xxx.active) say(xxx, 'Mission: Read 2 Tiny Clues & open the Mayor\'s Vault!', 3.6);
         }
 
         if (xxx.active) {
@@ -907,6 +1147,7 @@
           xxx.y = Math.max(120, bean.y - 90);
         }
         camX = Math.max(0, bean.x - W * 0.35);
+        updateQuestUI();
       }
 
       // Start the comic story in Server XXX!
@@ -926,20 +1167,184 @@
         statusPill.textContent = 'Story: Explore Server XXX!';
       }
 
+      // 4th-Grade Math Lock system
+      let mathSolved = Number(localStorage.getItem('stickmanMathSolved') || 0);
+      mathPill.textContent = `🧠 Solved: ${mathSolved}`;
+      let mathActive = false;
+      let currentMath = null;
+      let pendingMathCallback = null;
+      let mathWrongTries = 0;
+
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function generateMathTask() {
+        const type = randInt(1, 6);
+        if (type === 1) {
+          // Multiplication (3–12 × 3–9)
+          const a = randInt(3, 12);
+          const b = randInt(3, 9);
+          return {
+            q: `${a} × ${b} = ?`,
+            a: a * b,
+            hint: `Hint: Try breaking it up, like (${a} × ${Math.floor(b / 2)}) + (${a} × ${b - Math.floor(b / 2)})!`
+          };
+        }
+        if (type === 2) {
+          // Clean Division
+          const divisor = randInt(3, 9);
+          const quotient = randInt(3, 12);
+          const dividend = divisor * quotient;
+          return {
+            q: `${dividend} ÷ ${divisor} = ?`,
+            a: quotient,
+            hint: `Hint: Think: ${divisor} × ? = ${dividend}`
+          };
+        }
+        if (type === 3) {
+          // 3-digit Addition with carrying
+          const a = randInt(125, 489);
+          const b = randInt(118, 395);
+          return {
+            q: `${a} + ${b} = ?`,
+            a: a + b,
+            hint: `Hint: Add the ones (${a % 10} + ${b % 10}), then the tens, then the hundreds!`
+          };
+        }
+        if (type === 4) {
+          // 3-digit Subtraction
+          const b = randInt(115, 345);
+          const a = b + randInt(75, 385);
+          return {
+            q: `${a} − ${b} = ?`,
+            a: a - b,
+            hint: `Hint: Count up from ${b} to ${a}, or subtract hundreds, tens, then ones!`
+          };
+        }
+        if (type === 5) {
+          // Missing factor or 2-step expression
+          if (Math.random() < 0.5) {
+            const a = randInt(3, 9);
+            const missing = randInt(4, 11);
+            const prod = a * missing;
+            return {
+              q: `${a} × ? = ${prod}`,
+              a: missing,
+              hint: `Hint: How many ${a}s fit into ${prod}?`
+            };
+          } else {
+            const a = randInt(3, 8);
+            const b = randInt(3, 8);
+            const c = randInt(10, 35);
+            return {
+              q: `(${a} × ${b}) + ${c} = ?`,
+              a: a * b + c,
+              hint: `Hint: Do ${a} × ${b} first, then add ${c}!`
+            };
+          }
+        }
+        // Fun Stickman word problems (beginning of 4th grade)
+        const wordType = randInt(1, 3);
+        if (wordType === 1) {
+          const boxes = randInt(4, 9);
+          const perBox = randInt(5, 9);
+          return {
+            q: `Bean has ${boxes} boxes with ${perBox} donuts each. How many donuts in total?`,
+            a: boxes * perBox,
+            hint: `Hint: Multiply ${boxes} × ${perBox}!`
+          };
+        }
+        if (wordType === 2) {
+          const friends = randInt(4, 8);
+          const each = randInt(4, 9);
+          const total = friends * each;
+          return {
+            q: `${total} bubbles are shared equally by ${friends} stickmen. How many bubbles each?`,
+            a: each,
+            hint: `Hint: Divide ${total} ÷ ${friends}!`
+          };
+        }
+        const h = randInt(2, 8);
+        const t = randInt(1, 9);
+        const o = randInt(1, 9);
+        return {
+          q: `What number is ${h} hundreds + ${t} tens + ${o} ones?`,
+          a: h * 100 + t * 10 + o,
+          hint: `Hint: Put the hundreds, tens, and ones digits together!`
+        };
+      }
+
+      function requireMath(actionLabel, onSuccess, customTask = null) {
+        keys.left = false;
+        keys.right = false;
+        keys.up = false;
+        keys.down = false;
+        mathActive = true;
+        mathWrongTries = 0;
+        currentMath = customTask || generateMathTask();
+        pendingMathCallback = onSuccess;
+        mathActionLabel.textContent = `Solve to ${actionLabel}:`;
+        mathQuestion.textContent = currentMath.q;
+        mathFeedback.textContent = '';
+        mathInput.value = '';
+        mathOverlay.classList.remove('hidden');
+        setTimeout(() => mathInput.focus(), 20);
+      }
+
+      function closeMath() {
+        mathActive = false;
+        currentMath = null;
+        pendingMathCallback = null;
+        mathOverlay.classList.add('hidden');
+      }
+
+      mathForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!currentMath) return;
+        const val = Number(mathInput.value.trim());
+        if (val === currentMath.a) {
+          mathSolved += 1;
+          localStorage.setItem('stickmanMathSolved', String(mathSolved));
+          mathPill.textContent = `🧠 Solved: ${mathSolved}`;
+          const cb = pendingMathCallback;
+          closeMath();
+          sfx.portal();
+          burst(bean.x, bean.y - 10, '#fbbf24', 18, 180);
+          if (cb) cb();
+        } else {
+          mathWrongTries += 1;
+          sfx.boing();
+          mathCard.classList.remove('shake');
+          void mathCard.offsetWidth;
+          mathCard.classList.add('shake');
+          mathFeedback.textContent = mathWrongTries >= 2
+            ? `Not quite! ${currentMath.hint}`
+            : 'Not quite — give it another try! 💪';
+          mathInput.select();
+        }
+      });
+
+      mathCancelBtn.addEventListener('click', closeMath);
+
       function unlockSandbox(withIntroSpeech = false) {
         introOverlay.classList.add('hidden');
         storyPhase = 'sandbox';
         powers.unlocked = true;
-        powers.flying = true;
+        powers.flying = false;
         syncSettingsUI();
         ownerBtn.classList.remove('hidden');
         xxx.active = true;
         worm.active = false;
         vortex.active = false;
-        statusPill.textContent = 'Sandbox Mode • Owner Powers ON!';
+        updateQuestUI();
         if (withIntroSpeech) {
-          say(xxx, 'I am the Owner! You can FLY now — check Settings & the Portals!', 4.5);
-          say(bean, 'Wow, this is amazing!!', 3.5);
+          const nextK = getNextQuestKey();
+          const missionMsg = nextK
+            ? `I am the Owner! Your first Quest is in ${QUEST_DEFS[nextK].world} — click Quests or enter a Portal!`
+            : 'I am the Owner! You mastered every Quest — enjoy Sandbox Mode!';
+          say(xxx, missionMsg, 5.2);
+          say(bean, 'Quest accepted!!', 3.4);
         }
       }
 
@@ -981,13 +1386,15 @@
       }
 
       function doFlop() {
-        if (storyPhase === 'intro_ui') return;
-        bean.flopTimer = 0.85;
-        bean.vy = -320;
-        bean.vx = bean.facing * 260;
-        bean.wobbleVel = bean.facing * 18;
-        sfx.flop();
-        say(bean, 'Wobble!!', 1.1);
+        if (storyPhase === 'intro_ui' || mathActive) return;
+        requireMath('do a Wobbly Flop!', () => {
+          bean.flopTimer = 0.85;
+          bean.vy = -320;
+          bean.vx = bean.facing * 260;
+          bean.wobbleVel = bean.facing * 18;
+          sfx.flop();
+          say(bean, 'Wobble!!', 1.2);
+        });
       }
 
       function doGrabOrThrow() {
@@ -1027,7 +1434,70 @@
       }
 
       function doEnterPortal() {
-        if (storyPhase === 'intro_ui') return;
+        if (storyPhase === 'intro_ui' || mathActive) return;
+
+        // First check if Bean is near a Quest Clue or Final Vault!
+        for (const qn of questNodes) {
+          if (Math.hypot(bean.x - qn.x, bean.y - (qn.y - 30)) < 85) {
+            if (qn.kind === 'clue') {
+              if (qn.solved) {
+                say(bean, `Already got Clue #${qn.idx + 1}: ${qn.value}!`, 2.0);
+                return;
+              }
+              requireMath(`decode ${qn.label}`, () => {
+                const clueVal = randInt(12, 48);
+                qn.solved = true;
+                qn.value = clueVal;
+                if (qn.idx === 0) activeQuestState.clue1 = clueVal;
+                else activeQuestState.clue2 = clueVal;
+                burst(qn.x, qn.y - 30, '#38bdf8', 22, 200);
+                say(bean, `Got Clue #${qn.idx + 1} = ${clueVal}!`, 3.0);
+                if (activeQuestState.clue1 !== null && activeQuestState.clue2 !== null && xxx.active) {
+                  say(xxx, 'Both Clues found! Now open the Final Vault!', 3.6);
+                }
+                updateQuestUI();
+              });
+              return;
+            }
+            if (qn.kind === 'vault') {
+              if (qn.solved) {
+                say(bean, 'We already unlocked this Quest Vault! 🏆', 2.2);
+                return;
+              }
+              if (activeQuestState.clue1 === null || activeQuestState.clue2 === null) {
+                sfx.boing();
+                say(bean, 'I need BOTH Clue numbers before opening the Vault!', 2.8);
+                return;
+              }
+              const c1 = activeQuestState.clue1;
+              const c2 = activeQuestState.clue2;
+              const finalTask = {
+                q: `FINAL QUEST CODE: Clue 1 (${c1}) + Clue 2 (${c2}) = ?`,
+                a: c1 + c2,
+                hint: `Hint: Add your two clues together: ${c1} + ${c2}!`
+              };
+              requireMath(`open ${qn.label} 🏆`, () => {
+                qn.solved = true;
+                activeQuestState.done = true;
+                questsDone[currentZone] = true;
+                localStorage.setItem('stickmanQuestsDone', JSON.stringify(questsDone));
+                burst(qn.x, qn.y - 40, '#fbbf24', 36, 260);
+                burst(qn.x, qn.y - 40, '#f472b6', 28, 240);
+                burst(qn.x, qn.y - 40, '#4ade80', 28, 240);
+                say(bean, `QUEST COMPLETE!! 🏆 (${getCompletedCount()}/4)`, 4.0);
+                const nextK = getNextQuestKey();
+                if (xxx.active) {
+                  say(xxx, nextK
+                    ? `Amazing job, Bean! Next mission: ${QUEST_DEFS[nextK].world}!`
+                    : 'UNBELIEVABLE! You completed ALL 4 Owner Quests!! 🏆', 5.0);
+                }
+                updateQuestUI();
+              }, finalTask);
+              return;
+            }
+          }
+        }
+
         for (const p of portals) {
           if (Math.hypot(bean.x - p.x, bean.y - (p.y - 45)) < 85) {
             if (!p.open) {
@@ -1035,8 +1505,15 @@
               say(bean, `${p.label} is coming in Version 2!`, 2.4);
               return;
             }
-            sfx.portal();
-            setupZone(p.target, p.returnX !== undefined ? p.returnX : null);
+            if (p.target === 'hub') {
+              sfx.portal();
+              setupZone(p.target, p.returnX !== undefined ? p.returnX : null);
+              return;
+            }
+            requireMath(`enter ${p.label}`, () => {
+              sfx.portal();
+              setupZone(p.target, p.returnX !== undefined ? p.returnX : null);
+            });
             return;
           }
         }
@@ -1104,7 +1581,7 @@
 
       function update(dt) {
         worldTime += dt;
-        if (storyPhase === 'intro_ui') return;
+        if (storyPhase === 'intro_ui' || mathActive) return;
 
         updateStory(dt);
 
@@ -1251,6 +1728,30 @@
           xxx.facing = bean.x >= xxx.x ? 1 : -1;
         }
 
+        // Obstacles update & collision
+        if (hitCooldown > 0) hitCooldown = Math.max(0, hitCooldown - dt);
+        for (const ob of obstacles) {
+          if (ob.kind === 'urchin') {
+            ob.y = ob.baseY + Math.sin(worldTime * ob.speed + ob.phase) * ob.amp;
+          } else {
+            ob.x += ob.vx * dt;
+            if (ob.x < ob.minX) { ob.x = ob.minX; ob.vx = Math.abs(ob.vx); }
+            if (ob.x > ob.maxX) { ob.x = ob.maxX; ob.vx = -Math.abs(ob.vx); }
+          }
+          if (hitCooldown <= 0 && Math.hypot(bean.x - ob.x, bean.y - ob.y) < ob.r + 18 * z.scale) {
+            hitCooldown = 1.4;
+            bean.inBubble = null;
+            bean.x = 150;
+            bean.y = z.groundY - 60 * z.scale;
+            bean.vx = 0;
+            bean.vy = -260;
+            bean.wobbleVel = -16;
+            sfx.roar();
+            burst(ob.x, ob.y, '#f43f5e', 18, 190);
+            say(bean, 'Zap! Watch out for obstacles!', 2.2);
+          }
+        }
+
         // Particles
         for (let i = particles.length - 1; i >= 0; i--) {
           const pt = particles[i];
@@ -1265,7 +1766,14 @@
         const targetCam = Math.max(0, Math.min(z.width - W, bean.x - W * 0.42));
         camX += (targetCam - camX) * Math.min(1, dt * 7);
 
-        // Context hint near portals
+        // Context hint near quest nodes or portals
+        let nearQuest = null;
+        for (const qn of questNodes) {
+          if (Math.hypot(bean.x - qn.x, bean.y - (qn.y - 30)) < 90) {
+            nearQuest = qn;
+            break;
+          }
+        }
         let nearPortal = null;
         for (const p of portals) {
           if (Math.hypot(bean.x - p.x, bean.y - (p.y - 45)) < 90) {
@@ -1273,14 +1781,18 @@
             break;
           }
         }
-        if (nearPortal) {
+        if (nearQuest) {
+          hintBar.textContent = nearQuest.solved
+            ? `✓ ${nearQuest.label} already solved!`
+            : `Press [E] to solve ${nearQuest.label}!`;
+        } else if (nearPortal) {
           hintBar.textContent = nearPortal.open
             ? `Press [E] to enter ${nearPortal.label}!`
             : `${nearPortal.label} — Coming in Version 2!`;
         } else {
           hintBar.textContent = powers.flying
-            ? 'Move: A/D • Fly: Hold Space/W • Grab/Throw/Eat: G • Enter Portal: E • Wobbly Flop: Q • Settings: Tab'
-            : 'Move: A/D or Arrows • Jump: Space/W • Grab/Throw: G • Enter Portal: E • Wobbly Flop: Q';
+            ? 'Move: A/D • Fly: Hold Space/W • Grab/Throw/Eat: G • Use/Portal: E • Wobbly Flop: Q • Settings: Tab'
+            : 'Move: A/D or Arrows • Jump: Space/W • Grab/Throw: G • Use/Portal: E • Wobbly Flop: Q';
         }
       }
 
@@ -1465,8 +1977,9 @@
         ctx.fillStyle = '#ffffff';
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 3;
-        ctx.strokeText(p.label, 0, -118);
-        ctx.fillText(p.label, 0, -118);
+        const doneBadge = p.target && questsDone[p.target] ? ' 🏆' : '';
+        ctx.strokeText(p.label + doneBadge, 0, -118);
+        ctx.fillText(p.label + doneBadge, 0, -118);
         ctx.restore();
       }
 
@@ -1661,6 +2174,99 @@
         // Portals & Doors
         for (const p of portals) drawZigZagPortal(p);
 
+        // Quest Clue Pedestals & Final Vault
+        for (const qn of questNodes) {
+          ctx.save();
+          ctx.translate(qn.x, qn.y);
+          const bob = Math.sin(worldTime * 4) * 4;
+          if (qn.kind === 'clue') {
+            ctx.fillStyle = qn.solved ? '#22c55e' : '#38bdf8';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(-18, -44 + bob, 36, 36, 9);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '900 15px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText(qn.solved ? String(qn.value) : '?', 0, -21 + bob);
+          } else {
+            ctx.fillStyle = qn.solved ? '#4ade80' : '#fbbf24';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(-26, -54 + bob * 0.5, 52, 48, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.font = '24px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText(qn.solved ? '🏆' : '🔒', 0, -22 + bob * 0.5);
+          }
+          ctx.font = '800 11px system-ui';
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3;
+          ctx.strokeText(qn.label, 0, -60);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(qn.label, 0, -60);
+          ctx.restore();
+        }
+
+        // Obstacles
+        for (const ob of obstacles) {
+          ctx.save();
+          ctx.translate(ob.x, ob.y);
+          if (ob.kind === 'laser') {
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
+            ctx.beginPath();
+            ctx.arc(0, 0, ob.r + 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f43f5e';
+            ctx.strokeStyle = '#fecdd3';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, ob.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fff';
+            ctx.font = '14px system-ui';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('⚡', 0, 1);
+          } else if (ob.kind === 'urchin' || ob.kind === 'spikyslime') {
+            ctx.fillStyle = ob.kind === 'urchin' ? '#9333ea' : '#dc2626';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            for (let i = 0; i < 16; i++) {
+              const rad = i % 2 === 0 ? ob.r + 5 : ob.r - 4;
+              const a = (i * Math.PI) / 8 + worldTime * 2;
+              const px = Math.cos(a) * rad;
+              const py = Math.sin(a) * rad;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else if (ob.kind === 'toycar') {
+            ctx.fillStyle = '#ef4444';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(-20, -12, 40, 18, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(-11, 7, 5, 0, Math.PI * 2);
+            ctx.arc(11, 7, 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
         // Giant Floating Bubbles (Bubble World)
         for (const b of bubbles) {
           if (b.rider) {
@@ -1816,6 +2422,10 @@
 
       // Keyboard events
       window.addEventListener('keydown', (e) => {
+        if (mathActive) {
+          if (e.code === 'Escape') closeMath();
+          return;
+        }
         if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Tab'].includes(e.code)) {
           e.preventDefault();
         }
@@ -1888,39 +2498,85 @@
         settingsPanel.classList.toggle('hidden');
         sfx.pop();
       });
+      questsBtn.addEventListener('click', () => {
+        renderQuestBoard();
+        questOverlay.classList.remove('hidden');
+        sfx.pop();
+      });
+      closeQuestsBtn.addEventListener('click', () => {
+        questOverlay.classList.add('hidden');
+      });
       document.getElementById('close-settings').addEventListener('click', () => {
         settingsPanel.classList.add('hidden');
       });
 
       toggleFlyBtn.addEventListener('click', () => {
-        powers.flying = !powers.flying;
-        syncSettingsUI();
-        sfx.pop();
+        if (powers.flying) {
+          powers.flying = false;
+          syncSettingsUI();
+          sfx.pop();
+          return;
+        }
+        requireMath('turn ON Flying Mode 🕊️', () => {
+          powers.flying = true;
+          syncSettingsUI();
+          say(bean, 'I can FLY!!', 2.0);
+        });
       });
       toggleSpeedBtn.addEventListener('click', () => {
-        powers.superSpeed = !powers.superSpeed;
-        syncSettingsUI();
-        sfx.pop();
+        if (powers.superSpeed) {
+          powers.superSpeed = false;
+          syncSettingsUI();
+          sfx.pop();
+          return;
+        }
+        requireMath('turn ON Super Speed ⚡', () => {
+          powers.superSpeed = true;
+          syncSettingsUI();
+          say(bean, 'Zoom!!', 1.8);
+        });
       });
       toggleGravBtn.addEventListener('click', () => {
-        powers.moonGravity = !powers.moonGravity;
-        syncSettingsUI();
-        sfx.pop();
+        if (powers.moonGravity) {
+          powers.moonGravity = false;
+          syncSettingsUI();
+          sfx.pop();
+          return;
+        }
+        requireMath('turn ON Moon Gravity 🌙', () => {
+          powers.moonGravity = true;
+          syncSettingsUI();
+          say(bean, 'So floaty!', 1.8);
+        });
       });
 
       document.querySelectorAll('[data-spawn]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          spawnProp(btn.dataset.spawn, bean.x + bean.facing * 50, bean.y - 40);
-          sfx.pop();
+          const spawnType = btn.dataset.spawn;
+          const label = btn.textContent.trim();
+          requireMath(`spawn ${label}`, () => {
+            spawnProp(spawnType, bean.x + bean.facing * 50, bean.y - 40);
+            sfx.pop();
+          });
         });
       });
 
       document.querySelectorAll('[data-hat]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          powers.hat = btn.dataset.hat;
-          document.querySelectorAll('[data-hat]').forEach(b => b.classList.remove('selected'));
-          btn.classList.add('selected');
-          sfx.pop();
+          const hat = btn.dataset.hat;
+          if (hat === 'none' || hat === powers.hat) {
+            powers.hat = hat;
+            document.querySelectorAll('[data-hat]').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            sfx.pop();
+            return;
+          }
+          requireMath(`wear ${btn.textContent.trim()}`, () => {
+            powers.hat = hat;
+            document.querySelectorAll('[data-hat]').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            say(bean, 'Cool hat!', 1.6);
+          });
         });
       });
 
