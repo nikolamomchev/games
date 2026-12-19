@@ -578,6 +578,8 @@
         <div class="hud-pill" id="zone-pill">🌍 Server XXX — Hub</div>
         <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
           <div class="hud-pill" id="hearts-pill">❤️❤️❤️</div>
+          <div class="hud-pill" id="time-pill">☀️ Day: 60s</div>
+          <div class="hud-pill" id="weapon-pill">⚔️ No Weapon</div>
           <div class="hud-pill hidden" id="fly-pill">🕊️ Fly: READY (F)</div>
           <div class="hud-pill" id="math-pill">🧠 Solved: 0</div>
           <div class="hud-pill" id="status-pill">Bean</div>
@@ -611,6 +613,14 @@
         <div class="setting-row">
           <span>🌃 Night Mode</span>
           <button id="toggle-night" class="toggle-btn" type="button">OFF</button>
+        </div>
+
+        <div class="settings-section-label">Day / Night Length</div>
+        <div class="mini-grid" id="cycle-grid">
+          <button class="mini-btn" data-cycle="15" type="button">15s</button>
+          <button class="mini-btn" data-cycle="30" type="button">30s</button>
+          <button class="mini-btn selected" data-cycle="60" type="button">60s (1m)</button>
+          <button class="mini-btn" data-cycle="120" type="button">120s (2m)</button>
         </div>
 
         <div class="settings-section-label">Spawn Toys</div>
@@ -648,6 +658,7 @@
           <button class="touch-btn" id="t-flop" type="button">FLOP</button>
         </div>
         <div class="touch-pad">
+          <button class="touch-btn" id="t-atk" type="button" style="background:rgba(244,63,94,0.65);">⚔️ ATK</button>
           <button class="touch-btn" id="t-grab" type="button">GRAB</button>
           <button class="touch-btn" id="t-use" type="button">ENTER</button>
           <button class="touch-btn jump" id="t-jump" type="button">JUMP</button>
@@ -751,6 +762,8 @@
 
       const zonePill = document.getElementById('zone-pill');
       const heartsPill = document.getElementById('hearts-pill');
+      const timePill = document.getElementById('time-pill');
+      const weaponPill = document.getElementById('weapon-pill');
       const flyPill = document.getElementById('fly-pill');
       const mathPill = document.getElementById('math-pill');
       const statusPill = document.getElementById('status-pill');
@@ -870,8 +883,35 @@
         superSpeed: false,
         moonGravity: false,
         nightMode: false,
-        hat: 'none'
+        cycleDuration: 60,
+        cycleTimer: 60,
+        nightSpawnTimer: 6,
+        hat: 'none',
+        weapon: null // 'sword' | 'blaster' | 'hammer'
       };
+
+      const WEAPON_DEFS = {
+        sword: { name: 'Laser Sword', icon: '⚔️', color: '#38bdf8', cooldown: 0.28, damage: 1 },
+        blaster: { name: 'Plasma Blaster', icon: '⚡', color: '#fbbf24', cooldown: 0.34, damage: 1 },
+        hammer: { name: 'Mega Hammer', icon: '🔨', color: '#f472b6', cooldown: 0.45, damage: 2 }
+      };
+
+      function setNightMode(isNight, announce = true) {
+        powers.nightMode = isNight;
+        powers.cycleTimer = powers.cycleDuration;
+        powers.nightSpawnTimer = 8.0;
+        syncSettingsUI();
+        if (isNight) {
+          spawnMonster(['worm', 'slime', 'ghost'][randInt(0, 2)]);
+          if (announce) say(bean, 'Night has fallen! Grab a weapon and watch out! 🌃', 4.5);
+        } else {
+          if (monsters.length > 0) {
+            for (const m of monsters) burst(m.x, m.y - 20, '#fef08a', 14, 150);
+            monsters = [];
+          }
+          if (announce) say(bean, 'Sunrise! The monsters ran away! ☀️', 4.0);
+        }
+      }
 
       function triggerFlightToggle() {
         if (!powers.unlocked) return;
@@ -1070,7 +1110,70 @@
       let obstacles = [];
       let questNodes = [];
       let monsters = [];
+      let weaponPickups = [];
+      let shots = [];
+      let slashFx = [];
+      let attackCooldown = 0;
       let hitCooldown = 0;
+
+      function doAttack() {
+        if (storyPhase === 'intro_ui' || mathActive || briefingActive || sayActive) return;
+        if (!powers.weapon) {
+          sfx.boing();
+          say(bean, 'Find a glowing weapon (⚔️ ⚡ 🔨) first!', 3.0);
+          return;
+        }
+        if (attackCooldown > 0) return;
+        const w = WEAPON_DEFS[powers.weapon];
+        const z = ZONES[currentZone];
+        attackCooldown = w.cooldown;
+
+        if (powers.weapon === 'blaster') {
+          sfx.pop();
+          shots.push({
+            x: bean.x + bean.facing * 24 * z.scale,
+            y: bean.y - 4 * z.scale,
+            vx: bean.facing * 640,
+            color: w.color,
+            damage: w.damage,
+            life: 1.2
+          });
+        } else {
+          // Melee Laser Sword slash or Mega Hammer smash!
+          const range = powers.weapon === 'hammer' ? 115 : 92;
+          sfx.throw();
+          slashFx.push({
+            x: bean.x + bean.facing * (range * 0.48),
+            y: bean.y,
+            r: range * 0.55,
+            color: w.color,
+            life: 0.2,
+            maxLife: 0.2
+          });
+          for (let i = monsters.length - 1; i >= 0; i--) {
+            const m = monsters[i];
+            const my = m.kind === 'worm' ? m.y - 55 : m.y;
+            if (Math.hypot(m.x - (bean.x + bean.facing * 40), my - bean.y) < range + m.r) {
+              hitMonster(i, w.damage, bean.facing);
+            }
+          }
+        }
+      }
+
+      function hitMonster(idx, dmg, dir) {
+        const m = monsters[idx];
+        if (!m) return;
+        m.hp -= dmg;
+        m.x += dir * 48;
+        sfx.boing();
+        burst(m.x, m.kind === 'worm' ? m.y - 55 : m.y, '#fde047', 12, 160);
+        if (m.hp <= 0) {
+          burst(m.x, m.kind === 'worm' ? m.y - 55 : m.y, '#4ade80', 26, 230);
+          sfx.portal();
+          monsters.splice(idx, 1);
+          say(bean, 'Defeated a monster!! ⚔️', 2.6);
+        }
+      }
 
       function spawnMonster(kind) {
         if (monsters.length >= 6) monsters.shift();
@@ -1078,15 +1181,15 @@
         const side = bean.x > z.width - 300 ? -1 : 1;
         const sx = Math.max(80, Math.min(z.width - 80, bean.x + side * 240));
         if (kind === 'worm') {
-          monsters.push({ kind: 'worm', x: sx, y: z.groundY, vx: 0, vy: 0, r: 34, speed: 120, phase: Math.random() * 6 });
+          monsters.push({ kind: 'worm', x: sx, y: z.groundY, vx: 0, vy: 0, r: 34, speed: 120, hp: 3, maxHp: 3, phase: Math.random() * 6 });
           sfx.roar();
           say(bean, 'AAH! A Giant Worm!!', 3.5);
         } else if (kind === 'slime') {
-          monsters.push({ kind: 'slime', x: sx, y: z.groundY - 26, vx: 0, vy: -280, r: 24, speed: 145, phase: Math.random() * 6 });
+          monsters.push({ kind: 'slime', x: sx, y: z.groundY - 26, vx: 0, vy: -280, r: 24, speed: 145, hp: 2, maxHp: 2, phase: Math.random() * 6 });
           sfx.boing();
           say(bean, 'Watch out — Night Slime!', 3.2);
         } else if (kind === 'ghost') {
-          monsters.push({ kind: 'ghost', x: sx, y: Math.max(120, bean.y - 80), vx: 0, vy: 0, r: 22, speed: 115, phase: Math.random() * 6 });
+          monsters.push({ kind: 'ghost', x: sx, y: Math.max(120, bean.y - 80), vx: 0, vy: 0, r: 22, speed: 115, hp: 2, maxHp: 2, phase: Math.random() * 6 });
           sfx.vortex();
           say(bean, 'Spooky Ghost Eye! 👻', 3.2);
         }
@@ -1468,7 +1571,23 @@
         obstacles = [];
         questNodes = [];
         monsters = [];
+        weaponPickups = [];
+        shots = [];
+        slashFx = [];
         hitCooldown = 0;
+
+        // Place findable weapons in the Hub and every world!
+        if (zoneKey === 'hub') {
+          weaponPickups = [
+            { kind: 'sword', x: 430, y: z.groundY - 26 },
+            { kind: 'blaster', x: 1175, y: 245 },
+            { kind: 'hammer', x: 1520, y: z.groundY - 26 }
+          ];
+        } else {
+          const wList = ['sword', 'blaster', 'hammer'];
+          const wKind = wList[Object.keys(ZONES).indexOf(zoneKey) % 3];
+          weaponPickups = [{ kind: wKind, x: 260, y: z.groundY - 28 }];
+        }
         activeQuestState = {
           clue1: false,
           clue2: false,
@@ -2050,6 +2169,17 @@
         toggleGravBtn.classList.toggle('on', powers.moonGravity);
         toggleNightBtn.textContent = powers.nightMode ? 'ON' : 'OFF';
         toggleNightBtn.classList.toggle('on', powers.nightMode);
+        timePill.textContent = powers.nightMode
+          ? `🌃 Night: ${Math.ceil(powers.cycleTimer)}s`
+          : `☀️ Day: ${Math.ceil(powers.cycleTimer)}s`;
+        if (powers.weapon) {
+          const w = WEAPON_DEFS[powers.weapon];
+          weaponPill.textContent = `${w.icon} ${w.name} (X / Click)`;
+          weaponPill.style.borderColor = w.color;
+        } else {
+          weaponPill.textContent = '⚔️ Find a Weapon!';
+          weaponPill.style.borderColor = 'rgba(255,255,255,0.18)';
+        }
       }
 
       // Input
@@ -2288,6 +2418,63 @@
         if (xxx.speechTimer > 0) xxx.speechTimer = Math.max(0, xxx.speechTimer - dt);
         if (bean.flopTimer > 0) bean.flopTimer = Math.max(0, bean.flopTimer - dt);
         if (bean.bubbleCooldown > 0) bean.bubbleCooldown = Math.max(0, bean.bubbleCooldown - dt);
+        if (attackCooldown > 0) attackCooldown = Math.max(0, attackCooldown - dt);
+
+        // Automatic Day / Night Cycle (switches every cycleDuration seconds)
+        if (storyPhase === 'sandbox') {
+          powers.cycleTimer -= dt;
+          if (powers.cycleTimer <= 0) {
+            setNightMode(!powers.nightMode, true);
+          } else {
+            timePill.textContent = powers.nightMode
+              ? `🌃 Night: ${Math.ceil(powers.cycleTimer)}s`
+              : `☀️ Day: ${Math.ceil(powers.cycleTimer)}s`;
+          }
+          // Auto-spawn monsters during Night Mode!
+          if (powers.nightMode) {
+            powers.nightSpawnTimer -= dt;
+            if (powers.nightSpawnTimer <= 0) {
+              powers.nightSpawnTimer = 10.0;
+              if (monsters.length < 4) {
+                spawnMonster(['worm', 'slime', 'ghost'][randInt(0, 2)]);
+              }
+            }
+          }
+        }
+
+        // Weapon pickups
+        for (const wp of weaponPickups) {
+          if (Math.hypot(bean.x - wp.x, bean.y - wp.y) < 38 * z.scale && powers.weapon !== wp.kind) {
+            powers.weapon = wp.kind;
+            const w = WEAPON_DEFS[wp.kind];
+            syncSettingsUI();
+            sfx.portal();
+            burst(wp.x, wp.y, w.color, 20, 170);
+            say(bean, `Picked up ${w.icon} ${w.name}! Press X or Click to fight!`, 5.0);
+          }
+        }
+
+        // Plasma shots & slash FX
+        for (let i = shots.length - 1; i >= 0; i--) {
+          const s = shots[i];
+          s.x += s.vx * dt;
+          s.life -= dt;
+          let hit = false;
+          for (let j = monsters.length - 1; j >= 0; j--) {
+            const m = monsters[j];
+            const my = m.kind === 'worm' ? m.y - 55 : m.y;
+            if (Math.hypot(s.x - m.x, s.y - my) < m.r + 14) {
+              hitMonster(j, s.damage, s.vx >= 0 ? 1 : -1);
+              hit = true;
+              break;
+            }
+          }
+          if (hit || s.life <= 0) shots.splice(i, 1);
+        }
+        for (let i = slashFx.length - 1; i >= 0; i--) {
+          slashFx[i].life -= dt;
+          if (slashFx[i].life <= 0) slashFx.splice(i, 1);
+        }
 
         // Flight duration (5s) & cooldown (15s)
         if (powers.flying) {
@@ -3255,6 +3442,50 @@
           ctx.restore();
         }
 
+        // Weapon pickups on the ground/platforms
+        for (const wp of weaponPickups) {
+          const w = WEAPON_DEFS[wp.kind];
+          const bob = Math.sin(worldTime * 4 + wp.x) * 5;
+          ctx.save();
+          ctx.translate(wp.x, wp.y + bob);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.strokeStyle = w.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = '20px system-ui';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(w.icon, 0, 1);
+          ctx.font = '800 10px system-ui';
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.5;
+          ctx.strokeText(w.name, 0, -26);
+          ctx.fillText(w.name, 0, -26);
+          ctx.restore();
+        }
+
+        // Plasma shots & sword/hammer slashes
+        for (const s of shots) {
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.roundRect(s.x - 10, s.y - 4, 20, 8, 4);
+          ctx.fill();
+        }
+        for (const fx of slashFx) {
+          ctx.save();
+          ctx.globalAlpha = fx.life / fx.maxLife;
+          ctx.strokeStyle = fx.color;
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.arc(fx.x, fx.y, fx.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
         // Spawned Monsters
         for (const m of monsters) {
           ctx.save();
@@ -3307,6 +3538,14 @@
             ctx.beginPath();
             ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
             ctx.fill();
+          }
+          // Mini HP bar when damaged
+          if (m.hp < m.maxHp) {
+            const barY = m.kind === 'worm' ? -136 : -m.r - 14;
+            ctx.fillStyle = 'rgba(0,0,0,0.65)';
+            ctx.fillRect(-18, barY, 36, 5);
+            ctx.fillStyle = '#4ade80';
+            ctx.fillRect(-18, barY, 36 * (m.hp / m.maxHp), 5);
           }
           ctx.restore();
         }
@@ -3392,6 +3631,7 @@
         if (e.code === 'KeyG' && !e.repeat) doGrabOrThrow();
         if (e.code === 'KeyE' && !e.repeat) doEnterPortal();
         if (e.code === 'KeyQ' && !e.repeat) doFlop();
+        if ((e.code === 'KeyX' || e.code === 'KeyJ') && !e.repeat) doAttack();
         if (e.code === 'KeyF' && !e.repeat) triggerFlightToggle();
         if (e.code === 'KeyV' && !e.repeat) clearMonstersWithVortex();
         if (e.code === 'KeyT' && !e.repeat) {
@@ -3518,10 +3758,22 @@
         sfx.pop();
       });
       toggleNightBtn.addEventListener('click', () => {
-        powers.nightMode = !powers.nightMode;
-        syncSettingsUI();
-        sfx.pop();
-        say(bean, powers.nightMode ? 'Ooh! Spooky Night Mode! 🌃' : 'Good morning! ☀️', 3.0);
+        setNightMode(!powers.nightMode, true);
+      });
+
+      document.querySelectorAll('[data-cycle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          powers.cycleDuration = Number(btn.dataset.cycle);
+          powers.cycleTimer = powers.cycleDuration;
+          document.querySelectorAll('[data-cycle]').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          syncSettingsUI();
+          sfx.pop();
+        });
+      });
+
+      canvas.addEventListener('pointerdown', () => {
+        if (storyPhase === 'sandbox' && powers.weapon) doAttack();
       });
 
       document.querySelectorAll('[data-monster]').forEach((btn) => {
@@ -3561,6 +3813,7 @@
       tJump.addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio(); doJump(); keys.up = true; });
       tJump.addEventListener('pointerup', () => { keys.up = false; });
       tJump.addEventListener('pointerleave', () => { keys.up = false; });
+      document.getElementById('t-atk').addEventListener('pointerdown', (e) => { e.preventDefault(); doAttack(); });
       document.getElementById('t-grab').addEventListener('pointerdown', (e) => { e.preventDefault(); doGrabOrThrow(); });
       document.getElementById('t-use').addEventListener('pointerdown', (e) => { e.preventDefault(); doEnterPortal(); });
       document.getElementById('t-flop').addEventListener('pointerdown', (e) => { e.preventDefault(); doFlop(); });
