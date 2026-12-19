@@ -188,7 +188,9 @@
       position: absolute;
       top: 3.1rem;
       right: 0.75rem;
-      width: 265px;
+      width: 268px;
+      max-height: calc(100% - 4rem);
+      overflow-y: auto;
       background: rgba(15, 23, 42, 0.94);
       backdrop-filter: blur(10px);
       border: 2px solid #c084fc;
@@ -604,6 +606,10 @@
           <span>🌙 Moon Gravity</span>
           <button id="toggle-grav" class="toggle-btn" type="button">OFF</button>
         </div>
+        <div class="setting-row">
+          <span>🌃 Night Mode</span>
+          <button id="toggle-night" class="toggle-btn" type="button">OFF</button>
+        </div>
 
         <div class="settings-section-label">Spawn Toys</div>
         <div class="mini-grid">
@@ -611,6 +617,14 @@
           <button class="mini-btn" data-spawn="donut" type="button">🍩 Donut</button>
           <button class="mini-btn" data-spawn="slime" type="button">🟢 Slime Blob</button>
           <button class="mini-btn" data-spawn="crate" type="button">📦 Wobbly Box</button>
+        </div>
+
+        <div class="settings-section-label">Spawn Monsters</div>
+        <div class="mini-grid">
+          <button class="mini-btn" data-monster="worm" type="button">🐛 Giant Worm</button>
+          <button class="mini-btn" data-monster="slime" type="button">👾 Night Slime</button>
+          <button class="mini-btn" data-monster="ghost" type="button">👻 Ghost Eye</button>
+          <button class="mini-btn" id="clear-monsters-btn" type="button" style="border-color:#c084fc;background:rgba(192,132,252,0.22);">🌀 Vortex Clear</button>
         </div>
 
         <div class="settings-section-label">Bean's Hat</div>
@@ -790,6 +804,7 @@
       const toggleFlyBtn = document.getElementById('toggle-fly');
       const toggleSpeedBtn = document.getElementById('toggle-speed');
       const toggleGravBtn = document.getElementById('toggle-grav');
+      const toggleNightBtn = document.getElementById('toggle-night');
 
       const touchControls = document.getElementById('touch-controls');
       const touchBtn = document.getElementById('touch-btn');
@@ -848,6 +863,7 @@
         flying: false,
         superSpeed: false,
         moonGravity: false,
+        nightMode: false,
         hat: 'none'
       };
 
@@ -993,7 +1009,41 @@
       let particles = [];
       let obstacles = [];
       let questNodes = [];
+      let monsters = [];
       let hitCooldown = 0;
+
+      function spawnMonster(kind) {
+        const z = ZONES[currentZone];
+        const side = bean.x > z.width - 300 ? -1 : 1;
+        const sx = Math.max(80, Math.min(z.width - 80, bean.x + side * 240));
+        if (kind === 'worm') {
+          monsters.push({ kind: 'worm', x: sx, y: z.groundY, vx: 0, vy: 0, r: 34, speed: 120, phase: Math.random() * 6 });
+          sfx.roar();
+          say(bean, 'AAH! A Giant Worm!!', 3.5);
+        } else if (kind === 'slime') {
+          monsters.push({ kind: 'slime', x: sx, y: z.groundY - 26, vx: 0, vy: -280, r: 24, speed: 145, phase: Math.random() * 6 });
+          sfx.boing();
+          say(bean, 'Watch out — Night Slime!', 3.2);
+        } else if (kind === 'ghost') {
+          monsters.push({ kind: 'ghost', x: sx, y: Math.max(120, bean.y - 80), vx: 0, vy: 0, r: 22, speed: 115, phase: Math.random() * 6 });
+          sfx.vortex();
+          say(bean, 'Spooky Ghost Eye! 👻', 3.2);
+        }
+        burst(sx, z.groundY - 40, '#c084fc', 16, 170);
+      }
+
+      function clearMonstersWithVortex() {
+        if (monsters.length === 0) {
+          sfx.pop();
+          return;
+        }
+        sfx.vortex();
+        for (const m of monsters) {
+          burst(m.x, m.y - 20, '#c084fc', 22, 220);
+        }
+        monsters = [];
+        say(xxx, 'Vortex Clear! Pop!! 🌀', 4.0);
+      }
 
       // XXX's Owner Quests (one integrated mathematical mystery per world!)
       const QUEST_DEFS = {
@@ -1354,6 +1404,7 @@
         particles = [];
         obstacles = [];
         questNodes = [];
+        monsters = [];
         hitCooldown = 0;
         activeQuestState = {
           clue1: false,
@@ -1907,6 +1958,8 @@
         toggleSpeedBtn.classList.toggle('on', powers.superSpeed);
         toggleGravBtn.textContent = powers.moonGravity ? 'ON' : 'OFF';
         toggleGravBtn.classList.toggle('on', powers.moonGravity);
+        toggleNightBtn.textContent = powers.nightMode ? 'ON' : 'OFF';
+        toggleNightBtn.classList.toggle('on', powers.nightMode);
       }
 
       // Input
@@ -2303,6 +2356,39 @@
           }
         }
 
+        // Spawned Monsters AI & playful bounce
+        for (const m of monsters) {
+          const dir = bean.x >= m.x ? 1 : -1;
+          if (m.kind === 'worm') {
+            m.x += dir * m.speed * dt;
+            m.y = z.groundY;
+          } else if (m.kind === 'slime') {
+            m.x += dir * m.speed * dt;
+            m.vy += 900 * dt;
+            m.y += m.vy * dt;
+            if (m.y >= z.groundY - m.r) {
+              m.y = z.groundY - m.r;
+              m.vy = -380;
+            }
+          } else if (m.kind === 'ghost') {
+            const ang = Math.atan2(bean.y - m.y, bean.x - m.x);
+            m.x += Math.cos(ang) * m.speed * dt;
+            m.y += Math.sin(ang) * m.speed * dt + Math.sin(worldTime * 4 + m.phase) * 0.6;
+          }
+          m.x = Math.max(40, Math.min(z.width - 40, m.x));
+
+          const hitY = m.kind === 'worm' ? m.y - 55 : m.y;
+          if (hitCooldown <= 0 && Math.hypot(bean.x - m.x, bean.y - hitY) < m.r + 18 * z.scale) {
+            hitCooldown = 1.0;
+            bean.vx = (bean.x >= m.x ? 1 : -1) * 340;
+            bean.vy = -340;
+            bean.wobbleVel = 16;
+            sfx.boing();
+            burst(bean.x, bean.y, '#f43f5e', 14, 170);
+            say(bean, 'Whoa!! Monster bump!', 2.6);
+          }
+        }
+
         // Particles
         for (let i = particles.length - 1; i >= 0; i--) {
           const pt = particles[i];
@@ -2650,11 +2736,36 @@
       function render() {
         const z = ZONES[currentZone];
         const grad = ctx.createLinearGradient(0, 0, 0, H);
-        grad.addColorStop(0, z.sky[0]);
-        grad.addColorStop(0.65, z.sky[1]);
-        grad.addColorStop(1, z.sky[2]);
+        if (powers.nightMode) {
+          grad.addColorStop(0, '#020617');
+          grad.addColorStop(0.6, '#0f172a');
+          grad.addColorStop(1, '#1e1b4b');
+        } else {
+          grad.addColorStop(0, z.sky[0]);
+          grad.addColorStop(0.65, z.sky[1]);
+          grad.addColorStop(1, z.sky[2]);
+        }
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, W, H);
+
+        // Twinkling Stars & Glowing Moon in Night Mode!
+        if (powers.nightMode) {
+          for (let i = 0; i < 75; i++) {
+            const sx = (i * 137) % W;
+            const sy = (i * 67) % (H * 0.7);
+            const tw = 0.4 + 0.6 * Math.abs(Math.sin(worldTime * 2 + i));
+            ctx.fillStyle = `rgba(255, 255, 255, ${tw})`;
+            ctx.fillRect(sx, sy, 2.2, 2.2);
+          }
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(W - 110, 88, 32, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(W - 96, 80, 28, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         ctx.save();
         ctx.translate(-camX, 0);
@@ -3042,7 +3153,63 @@
           ctx.restore();
         }
 
-        const darkZone = ['captain', 'spike', 'lava', 'space', 'giant'].includes(currentZone);
+        // Spawned Monsters
+        for (const m of monsters) {
+          ctx.save();
+          ctx.translate(m.x, m.y);
+          if (m.kind === 'worm') {
+            ctx.fillStyle = '#e11d48';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 5; i++) {
+              const ox = Math.sin(worldTime * 8 + i + m.phase) * 9;
+              ctx.beginPath();
+              ctx.arc(ox, -18 - i * 22, 26 - i * 2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(-8, -112, 5, 0, Math.PI * 2);
+            ctx.arc(6, -112, 5, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (m.kind === 'slime') {
+            ctx.fillStyle = '#a855f7';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, m.r, Math.PI, 0);
+            ctx.lineTo(m.r, 12);
+            ctx.lineTo(-m.r, 12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(-7, -4, 4, 0, Math.PI * 2);
+            ctx.arc(7, -4, 4, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (m.kind === 'ghost') {
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.82)';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, m.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(0, 0, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        const darkZone = powers.nightMode || ['captain', 'spike', 'lava', 'space', 'giant'].includes(currentZone);
         // XXX the Owner
         if (xxx.active) {
           drawStickman(xxx.x, xxx.y, {
@@ -3069,6 +3236,39 @@
           facing: bean.facing,
           flying: powers.flying && !bean.onGround
         });
+
+        // Spawned Monsters AI & playful bounce
+        for (const m of monsters) {
+          const dir = bean.x >= m.x ? 1 : -1;
+          if (m.kind === 'worm') {
+            m.x += dir * m.speed * dt;
+            m.y = z.groundY;
+          } else if (m.kind === 'slime') {
+            m.x += dir * m.speed * dt;
+            m.vy += 900 * dt;
+            m.y += m.vy * dt;
+            if (m.y >= z.groundY - m.r) {
+              m.y = z.groundY - m.r;
+              m.vy = -380;
+            }
+          } else if (m.kind === 'ghost') {
+            const ang = Math.atan2(bean.y - m.y, bean.x - m.x);
+            m.x += Math.cos(ang) * m.speed * dt;
+            m.y += Math.sin(ang) * m.speed * dt + Math.sin(worldTime * 4 + m.phase) * 0.6;
+          }
+          m.x = Math.max(40, Math.min(z.width - 40, m.x));
+
+          const hitY = m.kind === 'worm' ? m.y - 55 : m.y;
+          if (hitCooldown <= 0 && Math.hypot(bean.x - m.x, bean.y - hitY) < m.r + 18 * z.scale) {
+            hitCooldown = 1.0;
+            bean.vx = (bean.x >= m.x ? 1 : -1) * 340;
+            bean.vy = -340;
+            bean.wobbleVel = 16;
+            sfx.boing();
+            burst(bean.x, bean.y, '#f43f5e', 14, 170);
+            say(bean, 'Whoa!! Monster bump!', 2.6);
+          }
+        }
 
         // Particles
         for (const pt of particles) {
@@ -3226,6 +3426,19 @@
         syncSettingsUI();
         sfx.pop();
       });
+      toggleNightBtn.addEventListener('click', () => {
+        powers.nightMode = !powers.nightMode;
+        syncSettingsUI();
+        sfx.pop();
+        say(bean, powers.nightMode ? 'Ooh! Spooky Night Mode! 🌃' : 'Good morning! ☀️', 3.0);
+      });
+
+      document.querySelectorAll('[data-monster]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          spawnMonster(btn.dataset.monster);
+        });
+      });
+      document.getElementById('clear-monsters-btn').addEventListener('click', clearMonstersWithVortex);
 
       document.querySelectorAll('[data-spawn]').forEach((btn) => {
         btn.addEventListener('click', () => {
