@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Stickman Brothers — Games with Maxim</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: rgba(15, 23, 42, 0.9);
+      --border: rgba(56, 189, 248, 0.35);
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --pink: #f472b6;
+      --green: #4ade80;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    .shell {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.45rem;
+      gap: 0.45rem;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 1040px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.4rem 0.75rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      font-size: 0.86rem;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-link, .icon-btn {
+      color: var(--text);
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 0.55rem;
+      padding: 0.32rem 0.62rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .nav-link:hover, .icon-btn:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .icon-btn.active {
+      background: rgba(56, 189, 248, 0.32);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+
+    .icon-btn.owner-btn {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.4), rgba(56, 189, 248, 0.4));
+      border-color: #c084fc;
+    }
+
+    .icon-btn.hidden {
+      display: none;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 1040px;
+      flex: 1;
+      max-height: 620px;
+      border-radius: 1rem;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      box-shadow: 0 12px 42px rgba(0, 0, 0, 0.5);
+      background: #0f172a;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD */
+    .hud {
+      position: absolute;
+      top: 0.65rem;
+      left: 0.75rem;
+      right: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 0.32rem 0.78rem;
+      font-weight: 800;
+      font-size: 0.84rem;
+      color: #f8fafc;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .controls-hint {
+      position: absolute;
+      bottom: 0.6rem;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 0.28rem 0.85rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      white-space: nowrap;
+      max-width: 95%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Owner Settings Drawer */
+    .settings-panel {
+      position: absolute;
+      top: 3.1rem;
+      right: 0.75rem;
+      width: 265px;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(10px);
+      border: 2px solid #c084fc;
+      border-radius: 1rem;
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      z-index: 20;
+    }
+
+    .settings-panel.hidden {
+      display: none;
+    }
+
+    .settings-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 0.45rem;
+    }
+
+    .settings-header h3 {
+      font-size: 0.95rem;
+      color: #e9d5ff;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .toggle-btn {
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      font-weight: 800;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .toggle-btn.on {
+      background: #22c55e;
+      border-color: #86efac;
+      color: #052e16;
+    }
+
+    .settings-section-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 800;
+      margin-top: 0.15rem;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.38rem;
+    }
+
+    .mini-btn {
+      padding: 0.36rem 0.45rem;
+      border-radius: 0.55rem;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.12);
+      color: #e0f2fe;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      background: rgba(56, 189, 248, 0.28);
+    }
+
+    .mini-btn.selected {
+      background: #fbbf24;
+      color: #1e1b4b;
+      border-color: #fef08a;
+    }
+
+    /* Interactive Comic / Server Intro Overlay */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 15, 32, 0.9);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      gap: 0.9rem;
+      z-index: 30;
+      text-align: center;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .comic-card {
+      background: #f8fafc;
+      color: #0f172a;
+      border: 4px solid #0f172a;
+      border-radius: 1rem;
+      padding: 1.25rem 1.5rem;
+      max-width: 520px;
+      width: 100%;
+      box-shadow: 8px 8px 0 rgba(56, 189, 248, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .comic-title {
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .comic-sub {
+      font-size: 0.94rem;
+      color: #334155;
+      line-height: 1.45;
+    }
+
+    .server-list {
+      width: 100%;
+      max-width: 310px;
+      border: 3px solid #0f172a;
+      border-radius: 0.65rem;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .server-head {
+      background: #0f172a;
+      color: #f8fafc;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      padding: 0.45rem;
+      font-size: 0.9rem;
+    }
+
+    .server-row {
+      width: 100%;
+      border: none;
+      border-top: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      padding: 0.65rem 0.9rem;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.12s ease;
+    }
+
+    .server-row:hover {
+      background: #e0f2fe;
+    }
+
+    .server-row.highlight {
+      background: #fef08a;
+    }
+
+    .server-row.highlight:hover {
+      background: #fde047;
+    }
+
+    .btn-primary {
+      border: 3px solid #0f172a;
+      border-radius: 0.8rem;
+      padding: 0.72rem 1.6rem;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      color: #0f172a;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      box-shadow: 4px 4px 0 #0f172a;
+      transition: transform 0.1s ease;
+    }
+
+    .btn-primary:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 #0f172a;
+    }
+
+    .btn-link {
+      background: none;
+      border: none;
+      color: #475569;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    /* Touch controls */
+    .touch-controls {
+      position: absolute;
+      inset: auto 0 2.3rem 0;
+      padding: 0 0.8rem;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .touch-controls.visible {
+      display: flex;
+    }
+
+    .touch-pad {
+      display: flex;
+      gap: 0.45rem;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      background: rgba(15, 23, 42, 0.72);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .touch-btn.jump {
+      background: rgba(56, 189, 248, 0.65);
+      width: 60px;
+      height: 60px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <div class="topbar-left">
+        <a class="nav-link" href="../">&larr; Arcade</a>
+        <strong>Stickman Brothers</strong>
+      </div>
+      <div class="topbar-right">
+        <button id="hub-btn" class="icon-btn" type="button" title="Return to Server XXX Hub">Hub</button>
+        <button id="owner-btn" class="icon-btn owner-btn hidden" type="button" title="XXX's Owner Settings (Tab)">⚙️ Owner Settings</button>
+        <button id="story-btn" class="icon-btn" type="button" title="Replay Comic Intro">Replay Intro</button>
+        <button id="touch-btn" class="icon-btn" type="button">Touch Pad</button>
+        <button id="sound-btn" class="icon-btn active" type="button">SFX: ON</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap" id="stage-wrap">
+      <canvas id="game"></canvas>
+
+      <div class="hud">
+        <div class="hud-pill" id="zone-pill">🌍 Server XXX — Hub</div>
+        <div class="hud-pill" id="status-pill">Bean</div>
+      </div>
+
+      <div class="controls-hint" id="hint-bar">
+        Move: A/D or Arrows • Jump/Fly: Space/W • Grab/Throw: G • Enter Portal/Door: E • Wobbly Flop: Q
+      </div>
+
+      <!-- XXX's Owner Settings Menu -->
+      <div class="settings-panel hidden" id="settings-panel">
+        <div class="settings-header">
+          <h3>⚡ XXX's Owner Settings</h3>
+          <button id="close-settings" class="toggle-btn" type="button">✕</button>
+        </div>
+        <div class="setting-row">
+          <span>🕊️ Flying Mode</span>
+          <button id="toggle-fly" class="toggle-btn on" type="button">ON</button>
+        </div>
+        <div class="setting-row">
+          <span>⚡ Super Speed</span>
+          <button id="toggle-speed" class="toggle-btn" type="button">OFF</button>
+        </div>
+        <div class="setting-row">
+          <span>🌙 Moon Gravity</span>
+          <button id="toggle-grav" class="toggle-btn" type="button">OFF</button>
+        </div>
+
+        <div class="settings-section-label">Spawn Toys</div>
+        <div class="mini-grid">
+          <button class="mini-btn" data-spawn="ball" type="button">⚽ Bouncy Ball</button>
+          <button class="mini-btn" data-spawn="donut" type="button">🍩 Donut</button>
+          <button class="mini-btn" data-spawn="slime" type="button">🟢 Slime Blob</button>
+          <button class="mini-btn" data-spawn="crate" type="button">📦 Wobbly Box</button>
+        </div>
+
+        <div class="settings-section-label">Bean's Hat</div>
+        <div class="mini-grid" id="hat-grid">
+          <button class="mini-btn selected" data-hat="none" type="button">None</button>
+          <button class="mini-btn" data-hat="tophat" type="button">🎩 Top Hat</button>
+          <button class="mini-btn" data-hat="crown" type="button">👑 Crown</button>
+          <button class="mini-btn" data-hat="captain" type="button">🧑‍✈️ Captain</button>
+          <button class="mini-btn" data-hat="spiky" type="button">⚡ XXX Hair</button>
+          <button class="mini-btn" data-hat="bubble" type="button">🫧 Bubble</button>
+        </div>
+      </div>
+
+      <!-- Touch Controls -->
+      <div class="touch-controls" id="touch-controls">
+        <div class="touch-pad">
+          <button class="touch-btn" id="t-left" type="button">&larr;</button>
+          <button class="touch-btn" id="t-right" type="button">&rarr;</button>
+          <button class="touch-btn" id="t-flop" type="button">FLOP</button>
+        </div>
+        <div class="touch-pad">
+          <button class="touch-btn" id="t-grab" type="button">GRAB</button>
+          <button class="touch-btn" id="t-use" type="button">ENTER</button>
+          <button class="touch-btn jump" id="t-jump" type="button">JUMP</button>
+        </div>
+      </div>
+
+      <!-- Comic Intro Overlay -->
+      <div class="overlay" id="intro-overlay">
+        <div class="comic-card" id="intro-step-1">
+          <div class="comic-title">STICKMAN BROTHERS</div>
+          <svg width="240" height="115" viewBox="0 0 240 115" fill="none" aria-hidden="true">
+            <rect x="6" y="6" width="228" height="103" rx="10" fill="#fff" stroke="#0f172a" stroke-width="3"/>
+            <circle cx="70" cy="46" r="11" stroke="#0f172a" stroke-width="3"/>
+            <path d="M70 57 V84 M70 66 L54 76 M70 66 L86 76 M70 84 L58 100 M70 84 L82 100" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+            <rect x="102" y="18" width="120" height="36" rx="10" fill="#e0f2fe" stroke="#0f172a" stroke-width="2"/>
+            <text x="162" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">"Mom, can I go</text>
+            <text x="162" y="48" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">online?"</text>
+            <rect x="128" y="62" width="88" height="28" rx="8" fill="#dcfce7" stroke="#0f172a" stroke-width="2"/>
+            <text x="172" y="80" text-anchor="middle" font-size="12" font-weight="800" fill="#166534">"Okay! :)"</text>
+          </svg>
+          <p class="comic-sub"><strong>Bean:</strong> "Thanks, Mom!" Time to hop on the computer and pick a server!</p>
+          <button class="btn-primary" id="to-servers-btn" type="button">Open Computer &rarr;</button>
+          <button class="btn-link" id="skip-intro-btn" type="button">Skip straight to Sandbox</button>
+        </div>
+
+        <div class="comic-card hidden" id="intro-step-2">
+          <div class="comic-title">PICK A SERVER</div>
+          <p class="comic-sub">Hmm... which server should Bean join?</p>
+          <div class="server-list">
+            <div class="server-head">SERVERS</div>
+            <button class="server-row" id="srv-lisa" type="button">
+              <span>Lisa.pro!</span><span style="font-size:0.78rem;color:#64748b">Full (99/99)</span>
+            </button>
+            <button class="server-row" id="srv-radio" type="button">
+              <span>Radioactive</span><span style="font-size:0.78rem;color:#64748b">Too glowy!</span>
+            </button>
+            <button class="server-row highlight" id="srv-xxx" type="button">
+              <span>XXX</span><span>👈 Click to Join!</span>
+            </button>
+          </div>
+          <p class="comic-sub" id="server-msg" style="min-height:1.3em;color:#be123c;font-weight:700"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+
+      const zonePill = document.getElementById('zone-pill');
+      const statusPill = document.getElementById('status-pill');
+      const hintBar = document.getElementById('hint-bar');
+      const ownerBtn = document.getElementById('owner-btn');
+      const settingsPanel = document.getElementById('settings-panel');
+
+      const introOverlay = document.getElementById('intro-overlay');
+      const introStep1 = document.getElementById('intro-step-1');
+      const introStep2 = document.getElementById('intro-step-2');
+      const serverMsg = document.getElementById('server-msg');
+
+      const toggleFlyBtn = document.getElementById('toggle-fly');
+      const toggleSpeedBtn = document.getElementById('toggle-speed');
+      const toggleGravBtn = document.getElementById('toggle-grav');
+
+      const touchControls = document.getElementById('touch-controls');
+      const touchBtn = document.getElementById('touch-btn');
+      const soundBtn = document.getElementById('sound-btn');
+
+      const W = 1040;
+      const H = 600;
+      canvas.width = W;
+      canvas.height = H;
+
+      // Audio synth
+      let audioCtx = null;
+      let soundOn = true;
+      function ensureAudio() {
+        if (!soundOn) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+      function tone(f1, f2, dur, type = 'sine', vol = 0.08) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f1, ac.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), ac.currentTime + dur);
+        gain.gain.setValueAtTime(vol, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start();
+        osc.stop(ac.currentTime + dur);
+      }
+      const sfx = {
+        jump: () => tone(260, 520, 0.12, 'triangle', 0.08),
+        boing: () => tone(190, 740, 0.22, 'sine', 0.11),
+        pop: () => tone(620, 1200, 0.08, 'sine', 0.09),
+        portal: () => {
+          tone(340, 880, 0.16, 'triangle', 0.09);
+          setTimeout(() => tone(520, 1280, 0.2, 'sine', 0.09), 80);
+        },
+        roar: () => tone(135, 65, 0.45, 'sawtooth', 0.11),
+        vortex: () => tone(180, 920, 0.5, 'sine', 0.1),
+        grab: () => tone(420, 560, 0.07, 'triangle', 0.07),
+        throw: () => tone(520, 240, 0.1, 'triangle', 0.08),
+        flop: () => tone(300, 140, 0.18, 'sine', 0.09)
+      };
+
+      // Owner Powers state
+      const powers = {
+        unlocked: false,
+        flying: false,
+        superSpeed: false,
+        moonGravity: false,
+        hat: 'none'
+      };
+
+      // World definitions
+      const ZONES = {
+        hub: {
+          name: '🌍 Server XXX — Hub',
+          width: 2600,
+          groundY: 500,
+          sky: ['#60a5fa', '#bae6fd', '#fef9c3'],
+          gravity: 1350,
+          scale: 1
+        },
+        captain: {
+          name: '🛸 Captain\'s Office (UFO Base)',
+          width: 1200,
+          groundY: 515,
+          sky: ['#0f172a', '#1e293b', '#334155'],
+          gravity: 1250,
+          scale: 1
+        },
+        bubble: {
+          name: '🫧 Bubble World',
+          width: 1900,
+          groundY: 510,
+          sky: ['#38bdf8', '#a5f3fc', '#f5d0fe'],
+          gravity: 520,
+          scale: 1
+        },
+        slimy: {
+          name: '🟢 Slimy World',
+          width: 1900,
+          groundY: 510,
+          sky: ['#14532d', '#166534', '#4d7c0f'],
+          gravity: 1180,
+          scale: 1
+        },
+        tiny: {
+          name: '🏘️ Tiny World',
+          width: 1800,
+          groundY: 510,
+          sky: ['#7dd3fc', '#e0f2fe', '#fef3c7'],
+          gravity: 1350,
+          scale: 1.75 // Bean is GIANT in Tiny World!
+        }
+      };
+
+      let currentZone = 'hub';
+      let worldTime = 0;
+      let camX = 0;
+
+      // Story sequence state in Hub:
+      // 'intro_ui' -> 'peaceful' -> 'worm_chase' -> 'vortex' -> 'xxx_meet' -> 'sandbox'
+      let storyPhase = 'intro_ui';
+      let storyTimer = 0;
+
+      // Giant Worm & Vortex for story
+      const worm = { active: false, x: 520, y: 500, vx: -155, scale: 1 };
+      const vortex = { active: false, x: 460, y: 420, r: 0, angle: 0 };
+
+      // Bean (Player) with wobbly spring physics
+      const bean = {
+        x: 160, y: 440,
+        vx: 0, vy: 0,
+        facing: 1,
+        onGround: false,
+        wobble: 0,
+        wobbleVel: 0,
+        flopTimer: 0,
+        runCycle: 0,
+        speech: '',
+        speechTimer: 0,
+        heldProp: null,
+        inBubble: null
+      };
+
+      // XXX the Owner (AI Buddy)
+      const xxx = {
+        active: false,
+        x: 560, y: 180,
+        vx: 0, vy: 0,
+        facing: -1,
+        speech: '',
+        speechTimer: 0,
+        bob: 0
+      };
+
+      // Dynamic entities per zone
+      let platforms = [];
+      let props = [];
+      let portals = [];
+      let npcs = [];
+      let bubbles = [];
+      let particles = [];
+
+      function say(who, text, dur = 2.6) {
+        who.speech = text;
+        who.speechTimer = dur;
+      }
+
+      function burst(x, y, color, count = 12, speed = 160) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = (0.3 + Math.random() * 0.8) * speed;
+          particles.push({
+            x, y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s - 40,
+            life: 0.4 + Math.random() * 0.35,
+            maxLife: 0.75,
+            size: 3 + Math.random() * 4,
+            color
+          });
+        }
+      }
+
+      function spawnProp(type, x, y) {
+        const defs = {
+          ball: { r: 15, bounce: 0.86, color: '#38bdf8', label: '⚽' },
+          donut: { r: 13, bounce: 0.55, color: '#f472b6', label: '🍩', edible: true },
+          cup: { r: 11, bounce: 0.45, color: '#fbbf24', label: '☕', edible: true },
+          slime: { r: 17, bounce: 0.96, color: '#4ade80', label: '🟢' },
+          crate: { r: 17, bounce: 0.35, color: '#d97706', label: '📦' },
+          tinyball: { r: 9, bounce: 0.88, color: '#f97316', label: '⚽' }
+        };
+        const d = defs[type] || defs.ball;
+        props.push({
+          type, x, y,
+          vx: (Math.random() - 0.5) * 90,
+          vy: -120,
+          r: d.r,
+          bounce: d.bounce,
+          color: d.color,
+          label: d.label,
+          edible: !!d.edible,
+          rot: 0
+        });
+      }
+
+      function setupZone(zoneKey, spawnX = null) {
+        currentZone = zoneKey;
+        const z = ZONES[zoneKey];
+        zonePill.textContent = z.name;
+        bean.heldProp = null;
+        bean.inBubble = null;
+        bean.vx = 0;
+        bean.vy = 0;
+        bean.flopTimer = 0;
+        platforms = [];
+        props = [];
+        portals = [];
+        npcs = [];
+        bubbles = [];
+        particles = [];
+
+        if (zoneKey === 'hub') {
+          bean.x = spawnX !== null ? spawnX : 160;
+          bean.y = z.groundY - 60;
+          platforms = [
+            // Café awning roof
+            { x: 650, y: 370, w: 230, h: 16, kind: 'awning' },
+            // UFO Dome deck & ladder platforms
+            { x: 1030, y: 370, w: 290, h: 20, kind: 'ufo' },
+            { x: 1110, y: 270, w: 130, h: 14, kind: 'ufo' },
+            // Clouds to fly & land on!
+            { x: 340, y: 210, w: 150, h: 22, kind: 'cloud' },
+            { x: 760, y: 170, w: 170, h: 22, kind: 'cloud' },
+            { x: 1480, y: 230, w: 170, h: 22, kind: 'cloud' }
+          ];
+
+          // Café & Hub toys
+          spawnProp('donut', 710, 460);
+          spawnProp('cup', 760, 460);
+          spawnProp('donut', 820, 460);
+          spawnProp('ball', 950, 460);
+          spawnProp('crate', 1420, 460);
+
+          // Friendly Café NPCs ("Mmm!")
+          npcs = [
+            { x: 720, y: z.groundY, name: 'Cafe Pal', hat: 'none', speech: 'Mmm! 🍩', color: '#0f172a', scale: 1 },
+            { x: 810, y: z.groundY, name: 'Snack Bro', hat: 'none', speech: 'Best server!', color: '#0f172a', scale: 1 }
+          ];
+
+          // Door into Captain's Office inside UFO + Zig-Zag Portals
+          portals = [
+            { x: 1175, y: 370, target: 'captain', label: 'Captain\'s Office', color: '#38bdf8', kind: 'door', open: true },
+            { x: 1650, y: z.groundY, target: 'bubble', label: 'Bubble World', color: '#38bdf8', kind: 'portal', open: true },
+            { x: 1850, y: z.groundY, target: 'slimy', label: 'Slimy World', color: '#4ade80', kind: 'portal', open: true },
+            { x: 2050, y: z.groundY, target: 'tiny', label: 'Tiny World', color: '#fbbf24', kind: 'portal', open: true },
+            { x: 2240, y: z.groundY, target: null, label: 'Spike World (V2)', color: '#f43f5e', kind: 'portal', open: false },
+            { x: 2380, y: z.groundY, target: null, label: 'Invisible (V2)', color: '#cbd5e1', kind: 'portal', open: false },
+            { x: 2510, y: z.groundY, target: null, label: 'Giant World (V2)', color: '#a855f7', kind: 'portal', open: false }
+          ];
+        } else if (zoneKey === 'captain') {
+          bean.x = 140;
+          bean.y = z.groundY - 60;
+          // Iconic zig-zag ramp/stairs to Captain's Office from drawing #2!
+          platforms = [
+            { x: 350, y: 430, w: 180, h: 16, kind: 'zigzag' },
+            { x: 540, y: 350, w: 180, h: 16, kind: 'zigzag' },
+            { x: 740, y: 270, w: 340, h: 20, kind: 'ufo' }
+          ];
+          spawnProp('ball', 820, 230);
+          spawnProp('crate', 910, 230);
+          npcs = [
+            { x: 960, y: 270, name: 'Captain', hat: 'captain', speech: 'Hi!? Welcome to my Office!', color: '#f8fafc', scale: 1 }
+          ];
+          portals = [
+            { x: 90, y: z.groundY, target: 'hub', returnX: 1175, label: 'Back to Hub', color: '#38bdf8', kind: 'door', open: true }
+          ];
+          say(bean, 'Wow! That\'s incredible!', 2.8);
+        } else if (zoneKey === 'bubble') {
+          bean.x = 160;
+          bean.y = z.groundY - 60;
+          platforms = [
+            { x: 440, y: 370, w: 150, h: 18, kind: 'cloud' },
+            { x: 820, y: 280, w: 160, h: 18, kind: 'cloud' },
+            { x: 1240, y: 340, w: 160, h: 18, kind: 'cloud' }
+          ];
+          // Giant floating bubbles with stickmen inside (including Top-Hat Gentleman from drawing #3!)
+          bubbles = [
+            { x: 520, y: 250, r: 54, baseY: 250, phase: 0, rider: { hat: 'none', name: 'Floaty' } },
+            { x: 940, y: 210, r: 66, baseY: 210, phase: 1.5, rider: { hat: 'tophat', name: 'Sir Bubble' } },
+            { x: 1360, y: 240, r: 58, baseY: 240, phase: 3.1, rider: { hat: 'none', name: 'Pop!' } },
+            { x: 710, y: 390, r: 44, baseY: 390, phase: 2.2, rider: null },
+            { x: 1140, y: 400, r: 46, baseY: 400, phase: 4.0, rider: null }
+          ];
+          spawnProp('ball', 360, 440);
+          spawnProp('ball', 650, 440);
+          portals = [
+            { x: 80, y: z.groundY, target: 'hub', returnX: 1650, label: 'Back to Hub', color: '#38bdf8', kind: 'portal', open: true }
+          ];
+          say(bean, 'Welcome to Bubble World! 🫧', 2.8);
+        } else if (zoneKey === 'slimy') {
+          bean.x = 160;
+          bean.y = z.groundY - 60;
+          platforms = [
+            { x: 360, y: 430, w: 160, h: 20, kind: 'slime', bounce: true },
+            { x: 640, y: 340, w: 170, h: 20, kind: 'slime', bounce: true },
+            { x: 960, y: 260, w: 180, h: 20, kind: 'slime', bounce: true },
+            { x: 1280, y: 380, w: 200, h: 20, kind: 'slime', bounce: true }
+          ];
+          spawnProp('slime', 320, 460);
+          spawnProp('slime', 540, 460);
+          spawnProp('slime', 860, 460);
+          spawnProp('slime', 1140, 460);
+          npcs = [
+            { x: 720, y: 340, name: 'Goop Bro', hat: 'none', speech: 'Boing! Eww!', color: '#ecfccb', scale: 1 },
+            { x: 1380, y: 380, name: 'Slime King', hat: 'crown', speech: 'Super bouncy!', color: '#ecfccb', scale: 1 }
+          ];
+          portals = [
+            { x: 80, y: z.groundY, target: 'hub', returnX: 1850, label: 'Back to Hub', color: '#4ade80', kind: 'portal', open: true }
+          ];
+          say(bean, 'Eww! Slimy World! 🟢', 2.8);
+        } else if (zoneKey === 'tiny') {
+          bean.x = 180;
+          bean.y = z.groundY - 95;
+          platforms = [
+            { x: 520, y: 455, w: 90, h: 12, kind: 'roof' },
+            { x: 900, y: 455, w: 90, h: 12, kind: 'roof' },
+            { x: 1280, y: 455, w: 90, h: 12, kind: 'roof' }
+          ];
+          spawnProp('tinyball', 670, 490);
+          spawnProp('tinyball', 1050, 490);
+          // Adorable tiny stickmen playing soccer between tiny houses (from drawing #3!)
+          npcs = [
+            { x: 640, y: z.groundY, name: 'Tiny 1', hat: 'none', speech: 'Whoa, a giant!', color: '#0f172a', scale: 0.42 },
+            { x: 740, y: z.groundY, name: 'Tiny 2', hat: 'none', speech: 'Pass the ball!', color: '#0f172a', scale: 0.42 },
+            { x: 1020, y: z.groundY, name: 'Tiny 3', hat: 'tophat', speech: 'Hi big Bean!', color: '#0f172a', scale: 0.42 },
+            { x: 1140, y: z.groundY, name: 'Tiny 4', hat: 'none', speech: 'So tall!!', color: '#0f172a', scale: 0.42 }
+          ];
+          portals = [
+            { x: 80, y: z.groundY, target: 'hub', returnX: 2050, label: 'Back to Hub', color: '#fbbf24', kind: 'portal', open: true }
+          ];
+          say(bean, 'Hm? Everyone is SO tiny!', 3.0);
+        }
+
+        if (xxx.active) {
+          xxx.x = bean.x + 120;
+          xxx.y = Math.max(120, bean.y - 90);
+        }
+        camX = Math.max(0, bean.x - W * 0.35);
+      }
+
+      // Start the comic story in Server XXX!
+      function startStoryInHub() {
+        introOverlay.classList.add('hidden');
+        powers.unlocked = false;
+        powers.flying = false;
+        ownerBtn.classList.add('hidden');
+        settingsPanel.classList.add('hidden');
+        xxx.active = false;
+        worm.active = false;
+        vortex.active = false;
+        setupZone('hub', 170);
+        storyPhase = 'peaceful';
+        storyTimer = 2.6;
+        say(bean, 'It seems very peaceful here...', 2.5);
+        statusPill.textContent = 'Story: Explore Server XXX!';
+      }
+
+      function unlockSandbox(withIntroSpeech = false) {
+        introOverlay.classList.add('hidden');
+        storyPhase = 'sandbox';
+        powers.unlocked = true;
+        powers.flying = true;
+        syncSettingsUI();
+        ownerBtn.classList.remove('hidden');
+        xxx.active = true;
+        worm.active = false;
+        vortex.active = false;
+        statusPill.textContent = 'Sandbox Mode • Owner Powers ON!';
+        if (withIntroSpeech) {
+          say(xxx, 'I am the Owner! You can FLY now — check Settings & the Portals!', 4.5);
+          say(bean, 'Wow, this is amazing!!', 3.5);
+        }
+      }
+
+      function syncSettingsUI() {
+        toggleFlyBtn.textContent = powers.flying ? 'ON' : 'OFF';
+        toggleFlyBtn.classList.toggle('on', powers.flying);
+        toggleSpeedBtn.textContent = powers.superSpeed ? 'ON' : 'OFF';
+        toggleSpeedBtn.classList.toggle('on', powers.superSpeed);
+        toggleGravBtn.textContent = powers.moonGravity ? 'ON' : 'OFF';
+        toggleGravBtn.classList.toggle('on', powers.moonGravity);
+      }
+
+      // Input
+      const keys = { left: false, right: false, up: false, down: false };
+
+      function doJump() {
+        if (storyPhase === 'intro_ui') return;
+        const z = ZONES[currentZone];
+        if (bean.inBubble) {
+          bean.inBubble = null;
+          bean.vy = -420;
+          sfx.pop();
+          return;
+        }
+        if (powers.flying) {
+          bean.vy = -340;
+          bean.onGround = false;
+          sfx.jump();
+          return;
+        }
+        if (bean.onGround) {
+          const jumpPow = currentZone === 'bubble' ? -440 : -560;
+          bean.vy = jumpPow;
+          bean.onGround = false;
+          bean.wobbleVel = bean.facing * 7;
+          sfx.jump();
+          burst(bean.x, bean.y + 30 * z.scale, '#e2e8f0', 6, 80);
+        }
+      }
+
+      function doFlop() {
+        if (storyPhase === 'intro_ui') return;
+        bean.flopTimer = 0.85;
+        bean.vy = -320;
+        bean.vx = bean.facing * 260;
+        bean.wobbleVel = bean.facing * 18;
+        sfx.flop();
+        say(bean, 'Wobble!!', 1.1);
+      }
+
+      function doGrabOrThrow() {
+        if (storyPhase === 'intro_ui') return;
+        if (bean.heldProp) {
+          const p = bean.heldProp;
+          bean.heldProp = null;
+          if (p.edible && Math.abs(bean.vx) < 25) {
+            // Eat snack at the Café!
+            const idx = props.indexOf(p);
+            if (idx >= 0) props.splice(idx, 1);
+            sfx.pop();
+            burst(bean.x, bean.y - 10, p.color, 14, 130);
+            say(bean, 'Mmm! Delicious!', 1.8);
+            return;
+          }
+          p.vx = bean.facing * 430 + bean.vx * 0.4;
+          p.vy = -270;
+          sfx.throw();
+          return;
+        }
+        // Find nearest prop
+        let best = null;
+        let bestDist = 75 * ZONES[currentZone].scale;
+        for (const p of props) {
+          const d = Math.hypot(p.x - bean.x, p.y - bean.y);
+          if (d < bestDist) {
+            bestDist = d;
+            best = p;
+          }
+        }
+        if (best) {
+          bean.heldProp = best;
+          sfx.grab();
+          say(bean, best.edible ? 'Got a snack! (G to throw/eat)' : 'Got it!', 1.4);
+        }
+      }
+
+      function doEnterPortal() {
+        if (storyPhase === 'intro_ui') return;
+        for (const p of portals) {
+          if (Math.hypot(bean.x - p.x, bean.y - (p.y - 45)) < 85) {
+            if (!p.open) {
+              sfx.boing();
+              say(bean, `${p.label} is coming in Version 2!`, 2.4);
+              return;
+            }
+            sfx.portal();
+            setupZone(p.target, p.returnX !== undefined ? p.returnX : null);
+            return;
+          }
+        }
+      }
+
+      function updateStory(dt) {
+        if (storyPhase === 'peaceful') {
+          storyTimer -= dt;
+          if (storyTimer <= 0) {
+            storyPhase = 'worm_chase';
+            storyTimer = 3.6;
+            worm.active = true;
+            worm.x = bean.x + 280;
+            worm.y = ZONES.hub.groundY;
+            worm.scale = 1;
+            sfx.roar();
+            say(bean, 'AAH!! Run, run, run, ruuun!!', 3.4);
+            statusPill.textContent = 'RUN FROM THE GIANT WORM!';
+          }
+        } else if (storyPhase === 'worm_chase') {
+          storyTimer -= dt;
+          // Worm chases Bean!
+          const dir = bean.x < worm.x ? -1 : 1;
+          worm.x += dir * 135 * dt;
+          if (storyTimer <= 0) {
+            storyPhase = 'vortex';
+            storyTimer = 1.6;
+            vortex.active = true;
+            vortex.x = worm.x;
+            vortex.y = worm.y - 60;
+            vortex.r = 10;
+            sfx.vortex();
+            say(bean, 'Whoa, what is that?!', 1.6);
+          }
+        } else if (storyPhase === 'vortex') {
+          storyTimer -= dt;
+          vortex.angle += dt * 10;
+          vortex.r = Math.min(72, vortex.r + dt * 95);
+          worm.scale = Math.max(0, worm.scale - dt * 0.72);
+          worm.x += (vortex.x - worm.x) * dt * 4;
+          if (storyTimer <= 0) {
+            vortex.active = false;
+            worm.active = false;
+            sfx.pop();
+            burst(vortex.x, vortex.y, '#c084fc', 28, 230);
+            storyPhase = 'xxx_meet';
+            storyTimer = 2.6;
+            xxx.active = true;
+            xxx.x = bean.x + 240;
+            xxx.y = 140;
+            say(bean, '? ... Why are you flying? Hi!', 2.4);
+            say(xxx, 'Hello! I am the Owner!', 2.6);
+          }
+        } else if (storyPhase === 'xxx_meet') {
+          storyTimer -= dt;
+          xxx.x += (bean.x + 95 - xxx.x) * dt * 2.5;
+          xxx.y += (bean.y - 75 - xxx.y) * dt * 2.5;
+          if (storyTimer <= 0) {
+            sfx.portal();
+            burst(bean.x, bean.y, '#38bdf8', 24, 190);
+            unlockSandbox(true);
+          }
+        }
+      }
+
+      function update(dt) {
+        worldTime += dt;
+        if (storyPhase === 'intro_ui') return;
+
+        updateStory(dt);
+
+        const z = ZONES[currentZone];
+        const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+        if (moveDir !== 0) bean.facing = moveDir;
+
+        const speed = (powers.superSpeed ? 470 : 285) * (currentZone === 'tiny' ? 1.15 : 1);
+        const grav = (powers.moonGravity ? 460 : z.gravity);
+
+        if (bean.speechTimer > 0) bean.speechTimer = Math.max(0, bean.speechTimer - dt);
+        if (xxx.speechTimer > 0) xxx.speechTimer = Math.max(0, xxx.speechTimer - dt);
+        if (bean.flopTimer > 0) bean.flopTimer = Math.max(0, bean.flopTimer - dt);
+
+        // Bubble riding in Bubble World
+        if (bean.inBubble) {
+          bean.x += (bean.inBubble.x - bean.x) * Math.min(1, dt * 8);
+          bean.y += (bean.inBubble.y - bean.y) * Math.min(1, dt * 8);
+          bean.vx = 0;
+          bean.vy = 0;
+        } else {
+          // Horizontal velocity
+          if (bean.flopTimer <= 0) {
+            const targetVx = moveDir * speed;
+            const accel = bean.onGround ? 1900 : 1200;
+            if (bean.vx < targetVx) bean.vx = Math.min(targetVx, bean.vx + accel * dt);
+            else if (bean.vx > targetVx) bean.vx = Math.max(targetVx, bean.vx - accel * dt);
+          }
+
+          // Flying vs gravity
+          if (powers.flying && keys.up) {
+            bean.vy = Math.max(-360, bean.vy - 1500 * dt);
+            bean.onGround = false;
+            if (Math.random() < 0.35) {
+              burst(bean.x, bean.y + 30 * z.scale, '#bae6fd', 1, 50);
+            }
+          } else if (powers.flying && keys.down) {
+            bean.vy = Math.min(420, bean.vy + 1400 * dt);
+          } else {
+            const effGrav = powers.flying ? grav * 0.45 : grav;
+            bean.vy = Math.min(820, bean.vy + effGrav * dt);
+          }
+
+          const footOffset = 34 * z.scale;
+          const prevBottom = bean.y + footOffset;
+          bean.x += bean.vx * dt;
+          bean.y += bean.vy * dt;
+
+          // World bounds
+          bean.x = Math.max(35, Math.min(z.width - 35, bean.x));
+          if (bean.y < 45) { bean.y = 45; bean.vy = Math.max(0, bean.vy); }
+
+          bean.onGround = false;
+          // Ground collision
+          if (bean.y + footOffset >= z.groundY) {
+            bean.y = z.groundY - footOffset;
+            if (currentZone === 'slimy' && bean.vy > 220) {
+              bean.vy = -bean.vy * 0.65;
+              sfx.boing();
+            } else {
+              bean.vy = 0;
+              bean.onGround = true;
+            }
+          }
+
+          // Platform collisions
+          for (const p of platforms) {
+            if (bean.x + 14 > p.x && bean.x - 14 < p.x + p.w) {
+              if (bean.vy >= 0 && prevBottom <= p.y + 14 && bean.y + footOffset >= p.y) {
+                bean.y = p.y - footOffset;
+                if (p.bounce) {
+                  bean.vy = -720;
+                  bean.onGround = false;
+                  bean.wobbleVel = bean.facing * 12;
+                  sfx.boing();
+                  burst(bean.x, p.y, '#4ade80', 14, 170);
+                } else {
+                  bean.vy = 0;
+                  bean.onGround = true;
+                }
+              }
+            }
+          }
+        }
+
+        // Wobbly spring simulation
+        bean.wobbleVel += (-bean.wobble * 48 - bean.wobbleVel * 6 + moveDir * 5) * dt;
+        bean.wobble += bean.wobbleVel * dt;
+        if (bean.onGround && Math.abs(bean.vx) > 20) bean.runCycle += dt * 13;
+
+        // Bubbles float & catch Bean
+        for (const b of bubbles) {
+          b.y = b.baseY + Math.sin(worldTime * 2 + b.phase) * 26;
+          if (!b.rider && !bean.inBubble && Math.hypot(bean.x - b.x, bean.y - b.y) < b.r - 6) {
+            bean.inBubble = b;
+            sfx.pop();
+            say(bean, 'Floating in a bubble! (Space to pop out)', 2.4);
+          }
+        }
+
+        // Props physics
+        for (const p of props) {
+          if (bean.heldProp === p) {
+            p.x = bean.x + bean.facing * 24 * z.scale;
+            p.y = bean.y - 6 * z.scale;
+            p.vx = 0;
+            p.vy = 0;
+            continue;
+          }
+          p.vy += grav * 0.85 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vx * 0.015 * dt;
+
+          if (p.y + p.r >= z.groundY) {
+            p.y = z.groundY - p.r;
+            if (Math.abs(p.vy) > 90) {
+              p.vy = -p.vy * p.bounce;
+              p.vx *= 0.88;
+            } else {
+              p.vy = 0;
+              p.vx *= 0.92;
+            }
+          }
+          if (p.x < p.r) { p.x = p.r; p.vx = Math.abs(p.vx) * 0.7; }
+          if (p.x > z.width - p.r) { p.x = z.width - p.r; p.vx = -Math.abs(p.vx) * 0.7; }
+
+          // Kick props when running into them!
+          const dist = Math.hypot(p.x - bean.x, p.y - (bean.y + 12 * z.scale));
+          if (dist < p.r + 18 * z.scale && Math.abs(bean.vx) > 40) {
+            p.vx = bean.vx * 1.25;
+            p.vy = -190;
+            sfx.boing();
+          }
+        }
+
+        // XXX buddy AI gently follows Bean in Sandbox
+        if (xxx.active && storyPhase === 'sandbox') {
+          xxx.bob += dt * 3.2;
+          const targetX = bean.x - bean.facing * 105;
+          const targetY = Math.max(95, bean.y - 75 + Math.sin(xxx.bob) * 16);
+          xxx.x += (targetX - xxx.x) * Math.min(1, dt * 2.4);
+          xxx.y += (targetY - xxx.y) * Math.min(1, dt * 2.4);
+          xxx.facing = bean.x >= xxx.x ? 1 : -1;
+        }
+
+        // Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 260 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        // Camera follow
+        const targetCam = Math.max(0, Math.min(z.width - W, bean.x - W * 0.42));
+        camX += (targetCam - camX) * Math.min(1, dt * 7);
+
+        // Context hint near portals
+        let nearPortal = null;
+        for (const p of portals) {
+          if (Math.hypot(bean.x - p.x, bean.y - (p.y - 45)) < 90) {
+            nearPortal = p;
+            break;
+          }
+        }
+        if (nearPortal) {
+          hintBar.textContent = nearPortal.open
+            ? `Press [E] to enter ${nearPortal.label}!`
+            : `${nearPortal.label} — Coming in Version 2!`;
+        } else {
+          hintBar.textContent = powers.flying
+            ? 'Move: A/D • Fly: Hold Space/W • Grab/Throw/Eat: G • Enter Portal: E • Wobbly Flop: Q • Settings: Tab'
+            : 'Move: A/D or Arrows • Jump: Space/W • Grab/Throw: G • Enter Portal: E • Wobbly Flop: Q';
+        }
+      }
+
+      // Drawing helpers
+      function drawHat(hat, yTop, s) {
+        if (hat === 'tophat') {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-13 * s, yTop - 3 * s, 26 * s, 4 * s);
+          ctx.fillRect(-8 * s, yTop - 18 * s, 16 * s, 16 * s);
+          ctx.fillStyle = '#f43f5e';
+          ctx.fillRect(-8 * s, yTop - 6 * s, 16 * s, 3 * s);
+        } else if (hat === 'crown') {
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.moveTo(-10 * s, yTop);
+          ctx.lineTo(-10 * s, yTop - 12 * s);
+          ctx.lineTo(-4 * s, yTop - 6 * s);
+          ctx.lineTo(0, yTop - 14 * s);
+          ctx.lineTo(4 * s, yTop - 6 * s);
+          ctx.lineTo(10 * s, yTop - 12 * s);
+          ctx.lineTo(10 * s, yTop);
+          ctx.closePath();
+          ctx.fill();
+        } else if (hat === 'captain') {
+          ctx.fillStyle = '#1d4ed8';
+          ctx.beginPath();
+          ctx.roundRect(-12 * s, yTop - 11 * s, 24 * s, 11 * s, 4 * s);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-13 * s, yTop - 2 * s, 26 * s, 3 * s);
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(0, yTop - 6 * s, 3 * s, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (hat === 'spiky') {
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.6 * s;
+          ctx.beginPath();
+          ctx.moveTo(-8 * s, yTop);
+          ctx.lineTo(-10 * s, yTop - 10 * s);
+          ctx.lineTo(-3 * s, yTop - 3 * s);
+          ctx.lineTo(0, yTop - 13 * s);
+          ctx.lineTo(4 * s, yTop - 3 * s);
+          ctx.lineTo(10 * s, yTop - 10 * s);
+          ctx.lineTo(8 * s, yTop);
+          ctx.stroke();
+        } else if (hat === 'bubble') {
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+          ctx.fillStyle = 'rgba(56,189,248,0.22)';
+          ctx.lineWidth = 2 * s;
+          ctx.beginPath();
+          ctx.arc(0, yTop + 10 * s, 17 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      function drawStickman(x, y, opts) {
+        const s = opts.scale || 1;
+        const wob = opts.wobble || 0;
+        const cycle = opts.runCycle || 0;
+        const flop = opts.flop || false;
+        const col = opts.color || '#0f172a';
+
+        ctx.save();
+        ctx.translate(x, y);
+        if (flop) ctx.rotate(worldTime * 11 * (opts.facing || 1));
+        else ctx.rotate(wob * 0.08);
+
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 3.2 * s;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Head
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, -18 * s, 11 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cute eyes
+        const ef = (opts.facing || 1) * 3 * s;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(ef - 2 * s, -19 * s, 1.7 * s, 0, Math.PI * 2);
+        ctx.arc(ef + 3.5 * s, -19 * s, 1.7 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hat
+        if (opts.hat && opts.hat !== 'none') drawHat(opts.hat, -28 * s, s);
+
+        // Torso
+        ctx.beginPath();
+        ctx.moveTo(0, -7 * s);
+        ctx.lineTo(0, 15 * s);
+        ctx.stroke();
+
+        // Arms (wobbly!)
+        const armSwing = opts.flying ? -14 * s : Math.sin(cycle) * 10 * s;
+        ctx.beginPath();
+        ctx.moveTo(0, -2 * s);
+        ctx.lineTo(-13 * s, 8 * s + armSwing);
+        ctx.moveTo(0, -2 * s);
+        ctx.lineTo(13 * s, 8 * s - armSwing);
+        ctx.stroke();
+
+        // Legs
+        const legSwing = Math.sin(cycle) * 11 * s;
+        ctx.beginPath();
+        ctx.moveTo(0, 15 * s);
+        ctx.lineTo(-8 * s - legSwing, 34 * s);
+        ctx.moveTo(0, 15 * s);
+        ctx.lineTo(8 * s + legSwing, 34 * s);
+        ctx.stroke();
+
+        ctx.restore();
+
+        // Nameplate
+        if (opts.name) {
+          ctx.font = `800 ${Math.max(10, 12 * Math.min(1.2, s))}px system-ui`;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = col;
+          ctx.fillText(opts.name, x, y - 35 * s);
+        }
+
+        // Speech bubble
+        if (opts.speech) {
+          ctx.font = '700 13px system-ui';
+          const tw = ctx.measureText(opts.speech).width;
+          const bw = tw + 20;
+          const bx = x - bw / 2;
+          const by = y - 66 * s;
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, 26, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.fillText(opts.speech, x, by + 17);
+        }
+      }
+
+      function drawZigZagPortal(p) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        if (p.kind === 'door') {
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(-28, -76, 56, 76, [24, 24, 0, 0]);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(14, -36, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Iconic zig-zag portal from Maxim's 3rd comic!
+          ctx.globalAlpha = p.open ? 1 : 0.45;
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.open ? 0.22 : 0.1;
+          ctx.fillRect(-26, -108, 52, 108);
+          ctx.globalAlpha = p.open ? 1 : 0.5;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          for (let y = 0; y <= 108; y += 18) {
+            const zig = (y / 18) % 2 === 0 ? -12 : 12;
+            if (y === 0) ctx.moveTo(zig, -y);
+            else ctx.lineTo(zig, -y);
+          }
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.font = '800 12px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.strokeText(p.label, 0, -118);
+        ctx.fillText(p.label, 0, -118);
+        ctx.restore();
+      }
+
+      function drawHubScenery(groundY) {
+        // Server XXX welcome sign & tree (from comic panel 4)
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(100, groundY - 75, 10, 75);
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(68, groundY - 108, 76, 36);
+        ctx.strokeRect(68, groundY - 108, 76, 36);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('SERVER', 106, groundY - 93);
+        ctx.fillText('XXX', 106, groundY - 78);
+
+        // Tree
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(280, groundY - 95, 22, 95);
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(276, groundY - 105, 32, 0, Math.PI * 2);
+        ctx.arc(308, groundY - 108, 30, 0, Math.PI * 2);
+        ctx.arc(292, groundY - 128, 28, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cozy Café (from comic panel 14!)
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.fillRect(660, groundY - 120, 210, 120);
+        ctx.strokeRect(660, groundY - 120, 210, 120);
+        // Striped Café awning
+        for (let i = 0; i < 7; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#ffffff';
+          ctx.beginPath();
+          ctx.roundRect(650 + i * 33, groundY - 136, 33, 28, [0, 0, 12, 12]);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 15px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('STICKMAN CAFÉ', 765, groundY - 90);
+
+        // Giant Glass UFO Dome Base (from comic panel 13!)
+        // Ladder
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(1145, groundY);
+        ctx.lineTo(1145, groundY - 130);
+        ctx.moveTo(1195, groundY);
+        ctx.lineTo(1195, groundY - 130);
+        for (let y = 20; y < 130; y += 22) {
+          ctx.moveTo(1145, groundY - y);
+          ctx.lineTo(1195, groundY - y);
+        }
+        ctx.stroke();
+
+        // Glass dome
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.35)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(1175, groundY - 130, 130, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Saucer rim
+        ctx.fillStyle = '#64748b';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(1175, groundY - 128, 165, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing UFO portholes
+        for (let i = -2; i <= 2; i++) {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(1175 + i * 52, groundY - 128, 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawTinyHouses(groundY) {
+        [520, 900, 1280].forEach((hx) => {
+          ctx.fillStyle = '#fef3c7';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.fillRect(hx + 10, groundY - 46, 70, 46);
+          ctx.strokeRect(hx + 10, groundY - 46, 70, 46);
+          // Roof
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(hx, groundY - 46);
+          ctx.lineTo(hx + 45, groundY - 76);
+          ctx.lineTo(hx + 90, groundY - 46);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Chimney + puff
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(hx + 62, groundY - 74, 10, 18);
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          ctx.beginPath();
+          ctx.arc(hx + 68, groundY - 84 - (worldTime * 14 % 18), 6, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      function render() {
+        const z = ZONES[currentZone];
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, z.sky[0]);
+        grad.addColorStop(0.65, z.sky[1]);
+        grad.addColorStop(1, z.sky[2]);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.save();
+        ctx.translate(-camX, 0);
+
+        // Ground
+        if (currentZone === 'slimy') {
+          ctx.fillStyle = '#4ade80';
+          ctx.fillRect(0, z.groundY, z.width, H - z.groundY);
+          ctx.fillStyle = '#86efac';
+          ctx.fillRect(0, z.groundY, z.width, 10);
+        } else if (currentZone === 'captain') {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(0, z.groundY, z.width, H - z.groundY);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(0, z.groundY, z.width, 5);
+        } else {
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(0, z.groundY, z.width, 22);
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(0, z.groundY + 22, z.width, H - z.groundY);
+        }
+
+        // Zone scenery
+        if (currentZone === 'hub') drawHubScenery(z.groundY);
+        if (currentZone === 'tiny') drawTinyHouses(z.groundY);
+        if (currentZone === 'captain') {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '900 28px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText("CAPTAIN'S OFFICE", 910, 125);
+        }
+
+        // Platforms
+        for (const p of platforms) {
+          if (p.kind === 'cloud') {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.beginPath();
+            ctx.roundRect(p.x, p.y, p.w, p.h, 12);
+            ctx.fill();
+          } else if (p.kind === 'slime') {
+            ctx.fillStyle = '#22c55e';
+            ctx.strokeStyle = '#bef264';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(p.x, p.y, p.w, p.h, 10);
+            ctx.fill();
+            ctx.stroke();
+          } else if (p.kind === 'zigzag') {
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(p.x, p.y, p.w, p.h);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let x = p.x; x <= p.x + p.w; x += 20) {
+              ctx.moveTo(x, p.y);
+              ctx.lineTo(x + 10, p.y + p.h);
+            }
+            ctx.stroke();
+          } else if (p.kind !== 'awning' && p.kind !== 'roof') {
+            ctx.fillStyle = '#475569';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.fillRect(p.x, p.y, p.w, p.h);
+            ctx.strokeRect(p.x, p.y, p.w, p.h);
+          }
+        }
+
+        // Portals & Doors
+        for (const p of portals) drawZigZagPortal(p);
+
+        // Giant Floating Bubbles (Bubble World)
+        for (const b of bubbles) {
+          if (b.rider) {
+            drawStickman(b.x, b.y + 4, {
+              scale: 0.72,
+              hat: b.rider.hat,
+              name: b.rider.name,
+              color: '#0f172a',
+              facing: 1
+            });
+          }
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Shine
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.beginPath();
+          ctx.arc(b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // NPCs
+        for (const n of npcs) {
+          drawStickman(n.x, n.y - 34 * n.scale, {
+            scale: n.scale,
+            hat: n.hat,
+            name: n.name,
+            speech: Math.abs(bean.x - n.x) < 180 ? n.speech : '',
+            color: n.color,
+            facing: bean.x >= n.x ? 1 : -1
+          });
+        }
+
+        // Giant Worm (Story Intro)
+        if (worm.active) {
+          ctx.save();
+          ctx.translate(worm.x, worm.y);
+          ctx.scale(worm.scale, worm.scale);
+          ctx.fillStyle = '#e11d48';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3.5;
+          for (let i = 0; i < 6; i++) {
+            const ox = Math.sin(worldTime * 8 + i) * 10;
+            ctx.beginPath();
+            ctx.arc(ox, -20 - i * 24, 30 - i * 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          // Angry eyes & teeth
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(-10, -142, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 18px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText('Rrrgh!!', 0, -180);
+          ctx.restore();
+        }
+
+        // Swirling Vortex Orb (Story Intro)
+        if (vortex.active) {
+          ctx.save();
+          ctx.translate(vortex.x, vortex.y);
+          ctx.rotate(vortex.angle);
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 5;
+          for (let i = 0; i < 4; i++) {
+            ctx.rotate(Math.PI / 2);
+            ctx.beginPath();
+            ctx.arc(0, 0, vortex.r, 0, Math.PI * 0.7);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#312e81';
+          ctx.beginPath();
+          ctx.arc(0, 0, vortex.r * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Props
+        for (const p of props) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = `${Math.round(p.r * 1.15)}px system-ui`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.label, 0, 1);
+          ctx.restore();
+        }
+
+        // XXX the Owner
+        if (xxx.active) {
+          drawStickman(xxx.x, xxx.y, {
+            scale: 1,
+            hat: 'spiky',
+            name: 'XXX (Owner)',
+            speech: xxx.speechTimer > 0 ? xxx.speech : '',
+            color: currentZone === 'captain' ? '#f8fafc' : '#0f172a',
+            facing: xxx.facing,
+            flying: true
+          });
+        }
+
+        // Bean (Player!)
+        drawStickman(bean.x, bean.y, {
+          scale: z.scale,
+          wobble: bean.wobble,
+          runCycle: bean.runCycle,
+          flop: bean.flopTimer > 0,
+          hat: powers.hat,
+          name: 'Bean',
+          speech: bean.speechTimer > 0 ? bean.speech : '',
+          color: currentZone === 'captain' ? '#f8fafc' : '#0f172a',
+          facing: bean.facing,
+          flying: powers.flying && !bean.onGround
+        });
+
+        // Particles
+        for (const pt of particles) {
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      // Loop
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // Keyboard events
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Tab'].includes(e.code)) {
+          e.preventDefault();
+        }
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+          if (!keys.up) doJump();
+          keys.up = true;
+        }
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
+        if (e.code === 'KeyG' && !e.repeat) doGrabOrThrow();
+        if (e.code === 'KeyE' && !e.repeat) doEnterPortal();
+        if (e.code === 'KeyQ' && !e.repeat) doFlop();
+        if (e.code === 'Tab' && !e.repeat && powers.unlocked) {
+          settingsPanel.classList.toggle('hidden');
+          sfx.pop();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') keys.up = false;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+      });
+
+      // UI wiring
+      document.getElementById('to-servers-btn').addEventListener('click', () => {
+        ensureAudio();
+        sfx.pop();
+        introStep1.classList.add('hidden');
+        introStep2.classList.remove('hidden');
+      });
+
+      document.getElementById('skip-intro-btn').addEventListener('click', () => {
+        ensureAudio();
+        setupZone('hub', 760);
+        unlockSandbox(true);
+      });
+
+      document.getElementById('srv-lisa').addEventListener('click', () => {
+        sfx.boing();
+        serverMsg.textContent = 'Lisa.pro! is completely full! Try Server XXX!';
+      });
+      document.getElementById('srv-radio').addEventListener('click', () => {
+        sfx.boing();
+        serverMsg.textContent = 'Radioactive looks way too spooky! Try Server XXX!';
+      });
+      document.getElementById('srv-xxx').addEventListener('click', () => {
+        ensureAudio();
+        sfx.portal();
+        startStoryInHub();
+      });
+
+      document.getElementById('hub-btn').addEventListener('click', () => {
+        if (storyPhase === 'intro_ui') return;
+        sfx.portal();
+        setupZone('hub', 1175);
+      });
+
+      document.getElementById('story-btn').addEventListener('click', () => {
+        storyPhase = 'intro_ui';
+        introStep2.classList.add('hidden');
+        introStep1.classList.remove('hidden');
+        serverMsg.textContent = '';
+        introOverlay.classList.remove('hidden');
+      });
+
+      ownerBtn.addEventListener('click', () => {
+        settingsPanel.classList.toggle('hidden');
+        sfx.pop();
+      });
+      document.getElementById('close-settings').addEventListener('click', () => {
+        settingsPanel.classList.add('hidden');
+      });
+
+      toggleFlyBtn.addEventListener('click', () => {
+        powers.flying = !powers.flying;
+        syncSettingsUI();
+        sfx.pop();
+      });
+      toggleSpeedBtn.addEventListener('click', () => {
+        powers.superSpeed = !powers.superSpeed;
+        syncSettingsUI();
+        sfx.pop();
+      });
+      toggleGravBtn.addEventListener('click', () => {
+        powers.moonGravity = !powers.moonGravity;
+        syncSettingsUI();
+        sfx.pop();
+      });
+
+      document.querySelectorAll('[data-spawn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          spawnProp(btn.dataset.spawn, bean.x + bean.facing * 50, bean.y - 40);
+          sfx.pop();
+        });
+      });
+
+      document.querySelectorAll('[data-hat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          powers.hat = btn.dataset.hat;
+          document.querySelectorAll('[data-hat]').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          sfx.pop();
+        });
+      });
+
+      // Touch controls
+      function bindHold(id, prop) {
+        const el = document.getElementById(id);
+        el.addEventListener('pointerdown', (e) => { e.preventDefault(); keys[prop] = true; });
+        el.addEventListener('pointerup', () => { keys[prop] = false; });
+        el.addEventListener('pointerleave', () => { keys[prop] = false; });
+        el.addEventListener('pointercancel', () => { keys[prop] = false; });
+      }
+      bindHold('t-left', 'left');
+      bindHold('t-right', 'right');
+      const tJump = document.getElementById('t-jump');
+      tJump.addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio(); doJump(); keys.up = true; });
+      tJump.addEventListener('pointerup', () => { keys.up = false; });
+      tJump.addEventListener('pointerleave', () => { keys.up = false; });
+      document.getElementById('t-grab').addEventListener('pointerdown', (e) => { e.preventDefault(); doGrabOrThrow(); });
+      document.getElementById('t-use').addEventListener('pointerdown', (e) => { e.preventDefault(); doEnterPortal(); });
+      document.getElementById('t-flop').addEventListener('pointerdown', (e) => { e.preventDefault(); doFlop(); });
+
+      if (window.matchMedia('(pointer: coarse)').matches) {
+        touchControls.classList.add('visible');
+        touchBtn.classList.add('active');
+      }
+      touchBtn.addEventListener('click', () => {
+        const vis = touchControls.classList.toggle('visible');
+        touchBtn.classList.toggle('active', vis);
+      });
+
+      soundBtn.addEventListener('click', () => {
+        soundOn = !soundOn;
+        soundBtn.textContent = soundOn ? 'SFX: ON' : 'SFX: OFF';
+        soundBtn.classList.toggle('active', soundOn);
+      });
+
+      setupZone('hub', 170);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
