@@ -1013,6 +1013,7 @@
       let hitCooldown = 0;
 
       function spawnMonster(kind) {
+        if (monsters.length >= 6) monsters.shift();
         const z = ZONES[currentZone];
         const side = bean.x > z.width - 300 ? -1 : 1;
         const sx = Math.max(80, Math.min(z.width - 80, bean.x + side * 240));
@@ -3326,6 +3327,7 @@
         if (e.code === 'KeyG' && !e.repeat) doGrabOrThrow();
         if (e.code === 'KeyE' && !e.repeat) doEnterPortal();
         if (e.code === 'KeyQ' && !e.repeat) doFlop();
+        if (e.code === 'KeyV' && !e.repeat) clearMonstersWithVortex();
         if (e.code === 'KeyT' && !e.repeat) {
           e.preventDefault();
           openSayBar();
