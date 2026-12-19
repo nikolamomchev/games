@@ -561,7 +561,7 @@
       <div class="topbar-right">
         <button id="hub-btn" class="icon-btn" type="button" title="Return to Server XXX Hub">Hub</button>
         <button id="say-btn" class="icon-btn" type="button" title="Write your own speech bubble (T)">💬 Say (T)</button>
-        <button id="quests-btn" class="icon-btn" type="button" title="View XXX's Quests">📜 Quests (0/4)</button>
+        <button id="quests-btn" class="icon-btn" type="button" title="View XXX's Quests">📜 Quests (0/10)</button>
         <button id="owner-btn" class="icon-btn owner-btn hidden" type="button" title="XXX's Owner Settings (Tab)">⚙️ Owner Settings</button>
         <button id="story-btn" class="icon-btn" type="button" title="Replay Comic Intro">Replay Intro</button>
         <button id="touch-btn" class="icon-btn" type="button">Touch Pad</button>
@@ -697,7 +697,7 @@
           <span class="math-badge">📜 XXX'S OWNER MISSIONS</span>
           <div class="comic-title" style="font-size:1.45rem;">Quest Board</div>
           <p class="comic-sub">Explore each world, dodge obstacles, inspect the <strong>2 Clues</strong>, and use your brain to solve the <strong>Final Mystery</strong>!</p>
-          <div id="quest-list" style="width:100%;display:flex;flex-direction:column;gap:0.5rem;text-align:left;"></div>
+          <div id="quest-list" style="width:100%;max-height:290px;overflow-y:auto;display:flex;flex-direction:column;gap:0.45rem;text-align:left;padding-right:0.25rem;"></div>
           <button class="btn-primary" id="close-quests-btn" type="button">Back to Game</button>
         </div>
       </div>
@@ -851,11 +851,11 @@
         hat: 'none'
       };
 
-      // World definitions
+      // World definitions (Hub + Captain's Office + 9 Portal Worlds!)
       const ZONES = {
         hub: {
           name: '🌍 Server XXX — Hub',
-          width: 2600,
+          width: 3420,
           groundY: 500,
           sky: ['#60a5fa', '#bae6fd', '#fef9c3'],
           gravity: 1350,
@@ -892,6 +892,54 @@
           sky: ['#7dd3fc', '#e0f2fe', '#fef3c7'],
           gravity: 1350,
           scale: 1.75 // Bean is GIANT in Tiny World!
+        },
+        spike: {
+          name: '🔺 Spike World',
+          width: 1900,
+          groundY: 510,
+          sky: ['#450a0a', '#7f1d1d', '#991b1b'],
+          gravity: 1350,
+          scale: 1
+        },
+        invisible: {
+          name: '👻 Invisible World',
+          width: 1900,
+          groundY: 510,
+          sky: ['#e2e8f0', '#cbd5e1', '#f8fafc'],
+          gravity: 1150,
+          scale: 1
+        },
+        giant: {
+          name: '🚪 Giant World',
+          width: 1950,
+          groundY: 515,
+          sky: ['#312e81', '#6366f1', '#c7d2fe'],
+          gravity: 1300,
+          scale: 0.48 // Bean is TINY in Giant World!
+        },
+        lava: {
+          name: '🌋 Lava World',
+          width: 1900,
+          groundY: 515,
+          sky: ['#290909', '#7c2d12', '#ea580c'],
+          gravity: 1300,
+          scale: 1
+        },
+        space: {
+          name: '🪐 Space World',
+          width: 1950,
+          groundY: 515,
+          sky: ['#020617', '#0f172a', '#1e1b4b'],
+          gravity: 390,
+          scale: 1
+        },
+        candy: {
+          name: '🍬 Candy World',
+          width: 1900,
+          groundY: 510,
+          sky: ['#f9a8d4', '#fbcfe8', '#fef08a'],
+          gravity: 1200,
+          scale: 1
         }
       };
 
@@ -968,6 +1016,36 @@
           title: 'Tiny Town Pizza Party',
           world: 'Tiny World',
           desc: 'Jump over the runaway toy cars, read both Tiny Town Signs, and tell the Mayor how many whole pizzas to order so everyone gets their slices!'
+        },
+        spike: {
+          title: 'The Spike Fortress',
+          world: 'Spike World',
+          desc: 'Climb the spike stairs while dodging spinning saws, inspect both Spike Blueprints, and shut down the Spike Control Console!'
+        },
+        invisible: {
+          title: 'The Ghostly Treasure',
+          world: 'Invisible World',
+          desc: 'Hop across shimmering invisible platforms, dodge ghost orbs, inspect 2 Invisible Sparkles, and crack the Invisible Safe!'
+        },
+        giant: {
+          title: 'Unlock the Giant Door',
+          world: 'Giant World',
+          desc: 'You shrunk tiny! Dodge the rolling Giant Marbles, read 2 Giant Notes, and figure out how much longer the Giant Key needs to be!'
+        },
+        lava: {
+          title: 'Cool the Volcano',
+          world: 'Lava World',
+          desc: 'Leap across obsidian islands while dodging rising fireballs, check both Ice-Crystal Tanks, and enter the total cooling power at the Volcano Core!'
+        },
+        space: {
+          title: 'Launch the Rocket',
+          world: 'Space World',
+          desc: 'Float in low space gravity past orbiting meteors, inspect 2 Fuel Pods, and calculate how much more fuel the Rocket needs!'
+        },
+        candy: {
+          title: 'The Giant Candy Shop',
+          world: 'Candy World',
+          desc: 'Jump over rolling jawbreakers across lollipop platforms, check both Candy Jars, and share the gummies fairly at the Candy Vault!'
         }
       };
 
@@ -1042,6 +1120,96 @@
             hint: `Step 1: Find total stickmen (${houses} × ${perHouse}). Step 2: Multiply by ${slicesEach} slices. Step 3: Divide by ${slicesPerPizza}!`
           };
         }
+        if (zoneKey === 'spike') {
+          const r1 = randInt(4, 7), s1 = randInt(5, 8);
+          const r2 = randInt(3, 6), s2 = randInt(4, 7);
+          return {
+            clue1Text: `West Wall has ${r1} rows of ${s1} spikes.`,
+            clue2Text: `East Wall has ${r2} rows of ${s2} spikes.`,
+            short1: `${r1}×${s1} spikes`,
+            short2: `${r2}×${s2} spikes`,
+            question: `To shut down the Spike Fortress, count ALL spikes! West Wall has ${r1} rows of ${s1}, and East Wall has ${r2} rows of ${s2}. How many spikes in total?`,
+            answer: r1 * s1 + r2 * s2,
+            hint: `Find West Wall (${r1} × ${s1}) and East Wall (${r2} × ${s2}), then add them together!`
+          };
+        }
+        if (zoneKey === 'invisible') {
+          const b1 = randInt(4, 8), c1 = randInt(5, 9);
+          const b2 = randInt(3, 7), c2 = randInt(4, 8);
+          return {
+            clue1Text: `Invisible Bag A holds ${b1} pouches of ${c1} ghost coins.`,
+            clue2Text: `Invisible Bag B holds ${b2} pouches of ${c2} ghost coins.`,
+            short1: `${b1}×${c1} coins`,
+            short2: `${b2}×${c2} coins`,
+            question: `Invisible Bag A has ${b1} pouches of ${c1} coins, and Bag B has ${b2} pouches of ${c2} coins. How many invisible coins are in the Safe altogether?`,
+            answer: b1 * c1 + b2 * c2,
+            hint: `Multiply ${b1} × ${c1} and ${b2} × ${c2}, then add both totals!`
+          };
+        }
+        if (zoneKey === 'giant') {
+          const target = 120;
+          const p1 = randInt(3, 5), l1 = randInt(9, 12);
+          const p2 = randInt(2, 4), l2 = randInt(8, 12);
+          const have = p1 * l1 + p2 * l2;
+          return {
+            clue1Text: `Key Piece #1 is ${p1} giant blocks of ${l1} cm each.`,
+            clue2Text: `Key Piece #2 is ${p2} giant blocks of ${l2} cm each.`,
+            short1: `${p1}×${l1} cm`,
+            short2: `${p2}×${l2} cm`,
+            question: `The Giant Door Key must be ${target} cm long! Piece #1 is ${p1}×${l1} cm and Piece #2 is ${p2}×${l2} cm. How many MORE cm do we need?`,
+            answer: target - have,
+            hint: `Add Piece #1 (${p1}×${l1}) + Piece #2 (${p2}×${l2}), then subtract from ${target}!`
+          };
+        }
+        if (zoneKey === 'lava') {
+          const t1 = randInt(5, 8), d1 = randInt(6, 9);
+          const t2 = randInt(4, 7), d2 = randInt(5, 8);
+          return {
+            clue1Text: `Ice Tank #1 has ${t1} crystals cooling ${d1} degrees each.`,
+            clue2Text: `Ice Tank #2 has ${t2} crystals cooling ${d2} degrees each.`,
+            short1: `${t1}×${d1}°`,
+            short2: `${t2}×${d2}°`,
+            question: `Ice Tank #1 cools ${t1} × ${d1} degrees, and Ice Tank #2 cools ${t2} × ${d2} degrees. How many total degrees can they cool the volcano?`,
+            answer: t1 * d1 + t2 * d2,
+            hint: `Multiply ${t1} × ${d1}, multiply ${t2} × ${d2}, and add them together!`
+          };
+        }
+        if (zoneKey === 'space') {
+          const target = 90;
+          const f1 = randInt(3, 5), u1 = randInt(7, 10);
+          const f2 = randInt(2, 4), u2 = randInt(6, 9);
+          const have = f1 * u1 + f2 * u2;
+          return {
+            clue1Text: `Fuel Pod #1 loaded ${f1} tanks of ${u1} fuel.`,
+            clue2Text: `Fuel Pod #2 loaded ${f2} tanks of ${u2} fuel.`,
+            short1: `${f1}×${u1} fuel`,
+            short2: `${f2}×${u2} fuel`,
+            question: `The Rocket needs ${target} fuel to blast off! Pod #1 loaded ${f1}×${u1} and Pod #2 loaded ${f2}×${u2}. How much MORE fuel is needed?`,
+            answer: target - have,
+            hint: `Find total fuel loaded (${f1}×${u1} + ${f2}×${u2}), then subtract from ${target}!`
+          };
+        }
+        if (zoneKey === 'candy') {
+          const friends = randInt(4, 6);
+          const perFriend = randInt(5, 9);
+          const bags = randInt(3, 6);
+          // Make total cleanly divisible by friends AND expressible as bags * perBag
+          const total = friends * perFriend;
+          // Use clean 2-step: bags of gummies + extra gummies shared equally
+          const bCount = friends;
+          const perBag = randInt(4, 8);
+          const extra = friends * randInt(1, 3);
+          const totalGummies = bCount * perBag + extra;
+          return {
+            clue1Text: `Jar #1 has ${bCount} bags with ${perBag} gummies in each bag.`,
+            clue2Text: `Jar #2 has ${extra} bonus gummies, shared equally by ${friends} stickmen.`,
+            short1: `${bCount}×${perBag} gummies`,
+            short2: `+${extra} ÷ ${friends}`,
+            question: `There are ${bCount} bags of ${perBag} gummies PLUS ${extra} bonus gummies, shared equally among ${friends} stickmen. How many gummies does EACH stickman get?`,
+            answer: totalGummies / friends,
+            hint: `Find total gummies (${bCount} × ${perBag} + ${extra}), then divide by ${friends}!`
+          };
+        }
         return null;
       }
 
@@ -1054,8 +1222,9 @@
       }
 
       function updateQuestUI() {
+        const totalQuests = Object.keys(QUEST_DEFS).length;
         const doneCount = getCompletedCount();
-        questsBtn.textContent = `📜 Quests (${doneCount}/4)`;
+        questsBtn.textContent = `📜 Quests (${doneCount}/${totalQuests})`;
         if (storyPhase !== 'sandbox') {
           missionBanner.classList.add('hidden');
           return;
@@ -1083,11 +1252,11 @@
         } else {
           const nextK = getNextQuestKey();
           statusPill.textContent = nextK
-            ? `🏆 Quests: ${doneCount}/4 • Next: ${QUEST_DEFS[nextK].world}`
-            : '🏆 ALL 4 QUESTS MASTERED!';
+            ? `🏆 Quests: ${doneCount}/${totalQuests} • Next: ${QUEST_DEFS[nextK].world}`
+            : `🏆 ALL ${totalQuests} QUESTS MASTERED!`;
           missionBanner.textContent = nextK
             ? `📜 Next Mission from XXX: Enter ${QUEST_DEFS[nextK].world} (press E at its door/portal)!`
-            : '🏆 You completed ALL 4 worlds! Enjoy Sandbox Mode & Owner Settings!';
+            : `🏆 You completed ALL ${totalQuests} worlds! Enjoy Sandbox Mode & Owner Settings!`;
           missionBanner.classList.remove('hidden');
         }
       }
@@ -1221,15 +1390,18 @@
             { x: 810, y: z.groundY, name: 'Snack Bro', hat: 'none', speech: 'Best server!', color: '#0f172a', scale: 1 }
           ];
 
-          // Door into Captain's Office inside UFO + Zig-Zag Portals
+          // Door into Captain's Office inside UFO + ALL 9 Zig-Zag Portals!
           portals = [
             { x: 1175, y: 370, target: 'captain', label: 'Captain\'s Office', color: '#38bdf8', kind: 'door', open: true },
-            { x: 1650, y: z.groundY, target: 'bubble', label: 'Bubble World', color: '#38bdf8', kind: 'portal', open: true },
-            { x: 1850, y: z.groundY, target: 'slimy', label: 'Slimy World', color: '#4ade80', kind: 'portal', open: true },
-            { x: 2050, y: z.groundY, target: 'tiny', label: 'Tiny World', color: '#fbbf24', kind: 'portal', open: true },
-            { x: 2240, y: z.groundY, target: null, label: 'Spike World (V2)', color: '#f43f5e', kind: 'portal', open: false },
-            { x: 2380, y: z.groundY, target: null, label: 'Invisible (V2)', color: '#cbd5e1', kind: 'portal', open: false },
-            { x: 2510, y: z.groundY, target: null, label: 'Giant World (V2)', color: '#a855f7', kind: 'portal', open: false }
+            { x: 1620, y: z.groundY, target: 'bubble', label: '1. Bubble World', color: '#38bdf8', kind: 'portal', open: true },
+            { x: 1810, y: z.groundY, target: 'slimy', label: '2. Slimy World', color: '#4ade80', kind: 'portal', open: true },
+            { x: 2000, y: z.groundY, target: 'tiny', label: '3. Tiny World', color: '#fbbf24', kind: 'portal', open: true },
+            { x: 2190, y: z.groundY, target: 'spike', label: '4. Spike World', color: '#f43f5e', kind: 'portal', open: true },
+            { x: 2380, y: z.groundY, target: 'invisible', label: '5. Invisible World', color: '#e2e8f0', kind: 'portal', open: true },
+            { x: 2570, y: z.groundY, target: 'giant', label: '6. Giant World', color: '#a855f7', kind: 'portal', open: true },
+            { x: 2760, y: z.groundY, target: 'lava', label: '7. Lava World', color: '#f97316', kind: 'portal', open: true },
+            { x: 2950, y: z.groundY, target: 'space', label: '8. Space World', color: '#818cf8', kind: 'portal', open: true },
+            { x: 3140, y: z.groundY, target: 'candy', label: '9. Candy World', color: '#f472b6', kind: 'portal', open: true }
           ];
         } else if (zoneKey === 'captain') {
           bean.x = 140;
@@ -1353,8 +1525,170 @@
             { kind: 'clue', idx: 1, x: 945, y: 455, label: 'Tiny Clue Sign #2', solved: false, value: null },
             { kind: 'vault', x: 1540, y: z.groundY, label: 'Mayor\'s Tiny Vault', solved: !!questsDone.tiny }
           ];
-          say(bean, 'Hm? Jump over the zooming toy cars!', 3.0);
-          if (xxx.active) say(xxx, 'Mission: Read 2 Tiny Clues & open the Mayor\'s Vault!', 3.6);
+          say(bean, 'Hm? Jump over the zooming toy cars!', 6.0);
+          if (xxx.active) say(xxx, 'Mission: Read 2 Tiny Clues & open the Mayor\'s Vault!', 7.0);
+        } else if (zoneKey === 'spike') {
+          bean.x = 150;
+          bean.y = z.groundY - 60;
+          // Staircase blocks & spikes (from Maxim's comic!)
+          platforms = [
+            { x: 340, y: 440, w: 140, h: 18, kind: 'stone' },
+            { x: 540, y: 370, w: 150, h: 18, kind: 'stone' },
+            { x: 760, y: 300, w: 160, h: 18, kind: 'stone' },
+            { x: 1020, y: 370, w: 160, h: 18, kind: 'stone' },
+            { x: 1280, y: 290, w: 180, h: 18, kind: 'stone' },
+            { x: 1540, y: 360, w: 220, h: 20, kind: 'stone' }
+          ];
+          npcs = [
+            { x: 400, y: 440, name: 'Spiky Bro', hat: 'none', speech: 'Ouch! Sharp!', color: '#fecdd3', scale: 1 }
+          ];
+          portals = [
+            { x: 80, y: z.groundY, target: 'hub', returnX: 2190, label: 'Back to Hub', color: '#f43f5e', kind: 'portal', open: true }
+          ];
+          obstacles = [
+            { kind: 'saw', x: 650, y: 330, minX: 545, maxX: 730, vx: 115, r: 18 },
+            { kind: 'saw', x: 1100, y: 330, minX: 980, maxX: 1220, vx: -130, r: 18 },
+            { kind: 'saw', x: 1430, y: 250, minX: 1285, maxX: 1500, vx: 110, r: 18 }
+          ];
+          questNodes = [
+            { kind: 'clue', idx: 0, x: 840, y: 300, label: 'West Blueprint', solved: false, value: null },
+            { kind: 'clue', idx: 1, x: 1360, y: 290, label: 'East Blueprint', solved: false, value: null },
+            { kind: 'vault', x: 1670, y: 360, label: 'Spike Control Console', solved: !!questsDone.spike }
+          ];
+          say(bean, 'Ouch! Welcome to Spike World!', 6.0);
+        } else if (zoneKey === 'invisible') {
+          bean.x = 150;
+          bean.y = z.groundY - 60;
+          platforms = [
+            { x: 350, y: 420, w: 160, h: 16, kind: 'invisible' },
+            { x: 620, y: 340, w: 160, h: 16, kind: 'invisible' },
+            { x: 920, y: 270, w: 170, h: 16, kind: 'invisible' },
+            { x: 1230, y: 350, w: 170, h: 16, kind: 'invisible' },
+            { x: 1520, y: 280, w: 200, h: 18, kind: 'invisible' }
+          ];
+          npcs = [
+            { x: 700, y: 340, name: 'Ghost Pal', hat: 'none', speech: 'Can you see me?!', color: 'rgba(15,23,42,0.22)', scale: 1 }
+          ];
+          portals = [
+            { x: 80, y: z.groundY, target: 'hub', returnX: 2380, label: 'Back to Hub', color: '#94a3b8', kind: 'portal', open: true }
+          ];
+          obstacles = [
+            { kind: 'urchin', x: 540, y: 340, baseY: 340, amp: 85, speed: 2.0, phase: 0.4, r: 18 },
+            { kind: 'urchin', x: 1140, y: 300, baseY: 300, amp: 95, speed: 2.3, phase: 2.0, r: 18 }
+          ];
+          questNodes = [
+            { kind: 'clue', idx: 0, x: 430, y: 420, label: 'Invisible Sparkle #1', solved: false, value: null },
+            { kind: 'clue', idx: 1, x: 1005, y: 270, label: 'Invisible Sparkle #2', solved: false, value: null },
+            { kind: 'vault', x: 1640, y: 280, label: 'Invisible Safe', solved: !!questsDone.invisible }
+          ];
+          say(bean, 'Whoa... everything is invisible!', 6.0);
+        } else if (zoneKey === 'giant') {
+          bean.x = 150;
+          bean.y = z.groundY - 30;
+          platforms = [
+            { x: 380, y: 440, w: 190, h: 24, kind: 'giantwood' },
+            { x: 680, y: 360, w: 210, h: 24, kind: 'giantwood' },
+            { x: 1020, y: 280, w: 220, h: 24, kind: 'giantwood' },
+            { x: 1380, y: 370, w: 200, h: 24, kind: 'giantwood' }
+          ];
+          npcs = [
+            { x: 290, y: z.groundY, name: 'Lil Friend', hat: 'none', speech: 'Ooo! Look at that GIANT door!', color: '#e0e7ff', scale: 0.48 }
+          ];
+          portals = [
+            { x: 80, y: z.groundY, target: 'hub', returnX: 2570, label: 'Back to Hub', color: '#a855f7', kind: 'portal', open: true }
+          ];
+          obstacles = [
+            { kind: 'giantmarble', x: 750, y: z.groundY - 34, minX: 420, maxX: 1120, vx: -150, r: 34 },
+            { kind: 'giantmarble', x: 1450, y: z.groundY - 34, minX: 1160, maxX: 1680, vx: 165, r: 34 }
+          ];
+          questNodes = [
+            { kind: 'clue', idx: 0, x: 475, y: 440, label: 'Giant Note #1', solved: false, value: null },
+            { kind: 'clue', idx: 1, x: 1130, y: 280, label: 'Giant Note #2', solved: false, value: null },
+            { kind: 'vault', x: 1740, y: z.groundY, label: 'The Giant Door Lock', solved: !!questsDone.giant }
+          ];
+          say(bean, 'Ooo!! We are TINY in Giant World!', 6.0);
+        } else if (zoneKey === 'lava') {
+          bean.x = 150;
+          bean.y = z.groundY - 60;
+          platforms = [
+            { x: 260, y: 430, w: 160, h: 22, kind: 'obsidian' },
+            { x: 520, y: 360, w: 160, h: 22, kind: 'obsidian' },
+            { x: 800, y: 300, w: 180, h: 22, kind: 'obsidian' },
+            { x: 1100, y: 370, w: 170, h: 22, kind: 'obsidian' },
+            { x: 1380, y: 290, w: 170, h: 22, kind: 'obsidian' },
+            { x: 1620, y: 350, w: 210, h: 24, kind: 'obsidian' }
+          ];
+          npcs = [
+            { x: 890, y: 300, name: 'Lava Explorer', hat: 'captain', speech: 'Hot hot hot! 🌋', color: '#fed7aa', scale: 1 }
+          ];
+          portals = [
+            { x: 80, y: z.groundY, target: 'hub', returnX: 2760, label: 'Back to Hub', color: '#f97316', kind: 'portal', open: true }
+          ];
+          obstacles = [
+            { kind: 'fireball', x: 460, y: 380, baseY: 380, amp: 120, speed: 2.4, phase: 0, r: 17 },
+            { kind: 'fireball', x: 1030, y: 350, baseY: 350, amp: 130, speed: 2.6, phase: 1.7, r: 17 },
+            { kind: 'fireball', x: 1580, y: 340, baseY: 340, amp: 120, speed: 2.2, phase: 3.1, r: 17 }
+          ];
+          questNodes = [
+            { kind: 'clue', idx: 0, x: 600, y: 360, label: 'Ice Tank #1', solved: false, value: null },
+            { kind: 'clue', idx: 1, x: 1465, y: 290, label: 'Ice Tank #2', solved: false, value: null },
+            { kind: 'vault', x: 1740, y: 350, label: 'Volcano Core', solved: !!questsDone.lava }
+          ];
+          say(bean, 'Whoa! Watch out for the rising fireballs!', 6.0);
+        } else if (zoneKey === 'space') {
+          bean.x = 150;
+          bean.y = z.groundY - 60;
+          platforms = [
+            { x: 340, y: 400, w: 160, h: 22, kind: 'asteroid' },
+            { x: 640, y: 290, w: 160, h: 22, kind: 'asteroid' },
+            { x: 960, y: 220, w: 170, h: 22, kind: 'asteroid' },
+            { x: 1280, y: 310, w: 170, h: 22, kind: 'asteroid' },
+            { x: 1580, y: 230, w: 230, h: 24, kind: 'asteroid' }
+          ];
+          npcs = [
+            { x: 1040, y: 220, name: 'Astro Bro', hat: 'bubble', speech: 'Super low gravity! 🪐', color: '#e0e7ff', scale: 1 }
+          ];
+          portals = [
+            { x: 80, y: z.groundY, target: 'hub', returnX: 2950, label: 'Back to Hub', color: '#818cf8', kind: 'portal', open: true }
+          ];
+          obstacles = [
+            { kind: 'saw', x: 560, y: 310, minX: 460, maxX: 740, vx: 125, r: 18 },
+            { kind: 'urchin', x: 1180, y: 260, baseY: 260, amp: 110, speed: 2.0, phase: 1.1, r: 19 }
+          ];
+          questNodes = [
+            { kind: 'clue', idx: 0, x: 720, y: 290, label: 'Fuel Pod #1', solved: false, value: null },
+            { kind: 'clue', idx: 1, x: 1365, y: 310, label: 'Fuel Pod #2', solved: false, value: null },
+            { kind: 'vault', x: 1720, y: 230, label: 'Rocket Launch Console', solved: !!questsDone.space }
+          ];
+          say(bean, 'Floating in Space World! 🪐', 6.0);
+        } else if (zoneKey === 'candy') {
+          bean.x = 150;
+          bean.y = z.groundY - 60;
+          platforms = [
+            { x: 350, y: 420, w: 160, h: 20, kind: 'candy' },
+            { x: 640, y: 340, w: 170, h: 20, kind: 'candy' },
+            { x: 960, y: 270, w: 170, h: 20, kind: 'candy' },
+            { x: 1260, y: 350, w: 170, h: 20, kind: 'candy' },
+            { x: 1560, y: 300, w: 220, h: 22, kind: 'candy' }
+          ];
+          spawnProp('donut', 430, 380);
+          spawnProp('donut', 1040, 230);
+          npcs = [
+            { x: 720, y: 340, name: 'Gummy Pal', hat: 'crown', speech: 'Yum! Candy World! 🍬', color: '#831843', scale: 1 }
+          ];
+          portals = [
+            { x: 80, y: z.groundY, target: 'hub', returnX: 3140, label: 'Back to Hub', color: '#f472b6', kind: 'portal', open: true }
+          ];
+          obstacles = [
+            { kind: 'jawbreaker', x: 680, y: z.groundY - 20, minX: 380, maxX: 980, vx: -155, r: 20 },
+            { kind: 'jawbreaker', x: 1340, y: z.groundY - 20, minX: 1020, maxX: 1640, vx: 165, r: 20 }
+          ];
+          questNodes = [
+            { kind: 'clue', idx: 0, x: 430, y: 420, label: 'Candy Jar #1', solved: false, value: null },
+            { kind: 'clue', idx: 1, x: 1045, y: 270, label: 'Candy Jar #2', solved: false, value: null },
+            { kind: 'vault', x: 1690, y: 300, label: 'Giant Candy Vault', solved: !!questsDone.candy }
+          ];
+          say(bean, 'Yum!! Welcome to Candy World! 🍬', 6.0);
         }
 
         if (xxx.active) {
@@ -1702,12 +2036,13 @@
                 burst(qn.x, qn.y - 40, '#fbbf24', 36, 260);
                 burst(qn.x, qn.y - 40, '#f472b6', 28, 240);
                 burst(qn.x, qn.y - 40, '#4ade80', 28, 240);
-                say(bean, `WORLD COMPLETE!! 🏆 (${getCompletedCount()}/4)`, 7.0);
+                const totalQ = Object.keys(QUEST_DEFS).length;
+                say(bean, `WORLD COMPLETE!! 🏆 (${getCompletedCount()}/${totalQ})`, 7.0);
                 const nextK = getNextQuestKey();
                 if (xxx.active) {
                   say(xxx, nextK
                     ? `Brilliant thinking, Bean! Next mission: ${QUEST_DEFS[nextK].world}!`
-                    : 'UNBELIEVABLE! You solved ALL 4 World Mysteries!! 🏆', 8.0);
+                    : `UNBELIEVABLE! You solved ALL ${totalQ} World Mysteries!! 🏆`, 8.0);
                 }
                 updateQuestUI();
               }, finalTask);
@@ -1947,7 +2282,7 @@
         // Obstacles update & collision
         if (hitCooldown > 0) hitCooldown = Math.max(0, hitCooldown - dt);
         for (const ob of obstacles) {
-          if (ob.kind === 'urchin') {
+          if (ob.kind === 'urchin' || ob.kind === 'fireball') {
             ob.y = ob.baseY + Math.sin(worldTime * ob.speed + ob.phase) * ob.amp;
           } else {
             ob.x += ob.vx * dt;
@@ -2330,11 +2665,47 @@
           ctx.fillRect(0, z.groundY, z.width, H - z.groundY);
           ctx.fillStyle = '#86efac';
           ctx.fillRect(0, z.groundY, z.width, 10);
-        } else if (currentZone === 'captain') {
+        } else if (currentZone === 'captain' || currentZone === 'space') {
           ctx.fillStyle = '#1e293b';
           ctx.fillRect(0, z.groundY, z.width, H - z.groundY);
-          ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(0, z.groundY, z.width, 5);
+          ctx.fillStyle = currentZone === 'space' ? '#818cf8' : '#38bdf8';
+          ctx.fillRect(0, z.groundY, z.width, 6);
+        } else if (currentZone === 'lava') {
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(0, z.groundY, z.width, H - z.groundY);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(0, z.groundY, z.width, 8);
+        } else if (currentZone === 'spike') {
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(0, z.groundY, z.width, H - z.groundY);
+          // Decorative background floor spikes
+          ctx.fillStyle = '#cbd5e1';
+          for (let sx = 220; sx < z.width - 100; sx += 38) {
+            ctx.beginPath();
+            ctx.moveTo(sx, z.groundY);
+            ctx.lineTo(sx + 12, z.groundY - 14);
+            ctx.lineTo(sx + 24, z.groundY);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else if (currentZone === 'invisible') {
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.fillRect(0, z.groundY, z.width, H - z.groundY);
+          ctx.setLineDash([8, 8]);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, z.groundY);
+          ctx.lineTo(z.width, z.groundY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (currentZone === 'candy') {
+          ctx.fillStyle = '#f472b6';
+          ctx.fillRect(0, z.groundY, z.width, H - z.groundY);
+          ctx.fillStyle = '#ffffff';
+          for (let cx = 0; cx < z.width; cx += 48) {
+            ctx.fillRect(cx, z.groundY, 24, 14);
+          }
         } else {
           ctx.fillStyle = '#22c55e';
           ctx.fillRect(0, z.groundY, z.width, 22);
@@ -2351,6 +2722,29 @@
           ctx.textAlign = 'center';
           ctx.fillText("CAPTAIN'S OFFICE", 910, 125);
         }
+        if (currentZone === 'giant') {
+          // MASSIVE Giant Door from Maxim's comic!
+          ctx.fillStyle = '#78350f';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.roundRect(1600, 90, 290, z.groundY - 90, [145, 145, 0, 0]);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(1655, 340, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        if (currentZone === 'space') {
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          for (let i = 0; i < 60; i++) {
+            const sx = (i * 97) % z.width;
+            const sy = (i * 53) % 420;
+            ctx.fillRect(sx, sy, 2.5, 2.5);
+          }
+        }
 
         // Platforms
         for (const p of platforms) {
@@ -2362,6 +2756,46 @@
           } else if (p.kind === 'slime') {
             ctx.fillStyle = '#22c55e';
             ctx.strokeStyle = '#bef264';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(p.x, p.y, p.w, p.h, 10);
+            ctx.fill();
+            ctx.stroke();
+          } else if (p.kind === 'invisible') {
+            const dist = Math.abs(bean.x - (p.x + p.w / 2));
+            const alpha = dist < 220 ? 0.55 : 0.16;
+            ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.4})`;
+            ctx.setLineDash([6, 6]);
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(p.x, p.y, p.w, p.h);
+            ctx.fillRect(p.x, p.y, p.w, p.h);
+            ctx.setLineDash([]);
+          } else if (p.kind === 'giantwood') {
+            ctx.fillStyle = '#b45309';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            ctx.fillRect(p.x, p.y, p.w, p.h);
+            ctx.strokeRect(p.x, p.y, p.w, p.h);
+          } else if (p.kind === 'obsidian') {
+            ctx.fillStyle = '#1e1b4b';
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(p.x, p.y, p.w, p.h, 8);
+            ctx.fill();
+            ctx.stroke();
+          } else if (p.kind === 'asteroid') {
+            ctx.fillStyle = '#475569';
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(p.x, p.y, p.w, p.h, 11);
+            ctx.fill();
+            ctx.stroke();
+          } else if (p.kind === 'candy') {
+            ctx.fillStyle = '#fb7185';
+            ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.roundRect(p.x, p.y, p.w, p.h, 10);
@@ -2450,14 +2884,14 @@
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText('⚡', 0, 1);
-          } else if (ob.kind === 'urchin' || ob.kind === 'spikyslime') {
-            ctx.fillStyle = ob.kind === 'urchin' ? '#9333ea' : '#dc2626';
+          } else if (ob.kind === 'urchin' || ob.kind === 'spikyslime' || ob.kind === 'saw') {
+            ctx.fillStyle = ob.kind === 'urchin' ? '#9333ea' : ob.kind === 'saw' ? '#cbd5e1' : '#dc2626';
             ctx.strokeStyle = '#0f172a';
             ctx.lineWidth = 2.2;
             ctx.beginPath();
             for (let i = 0; i < 16; i++) {
               const rad = i % 2 === 0 ? ob.r + 5 : ob.r - 4;
-              const a = (i * Math.PI) / 8 + worldTime * 2;
+              const a = (i * Math.PI) / 8 + worldTime * (ob.kind === 'saw' ? 6 : 2);
               const px = Math.cos(a) * rad;
               const py = Math.sin(a) * rad;
               if (i === 0) ctx.moveTo(px, py);
@@ -2466,6 +2900,27 @@
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
+          } else if (ob.kind === 'fireball') {
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.arc(0, 0, ob.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(0, 0, ob.r * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (ob.kind === 'giantmarble' || ob.kind === 'jawbreaker') {
+            ctx.fillStyle = ob.kind === 'jawbreaker' ? '#ec4899' : '#38bdf8';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, ob.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.beginPath();
+            ctx.arc(-ob.r * 0.3, -ob.r * 0.3, ob.r * 0.25, 0, Math.PI * 2);
+            ctx.fill();
           } else if (ob.kind === 'toycar') {
             ctx.fillStyle = '#ef4444';
             ctx.strokeStyle = '#0f172a';
@@ -2587,6 +3042,7 @@
           ctx.restore();
         }
 
+        const darkZone = ['captain', 'spike', 'lava', 'space', 'giant'].includes(currentZone);
         // XXX the Owner
         if (xxx.active) {
           drawStickman(xxx.x, xxx.y, {
@@ -2594,7 +3050,7 @@
             hat: 'spiky',
             name: 'XXX (Owner)',
             speech: xxx.speechTimer > 0 ? xxx.speech : '',
-            color: currentZone === 'captain' ? '#f8fafc' : '#0f172a',
+            color: darkZone ? '#f8fafc' : '#0f172a',
             facing: xxx.facing,
             flying: true
           });
@@ -2609,7 +3065,7 @@
           hat: powers.hat,
           name: 'Bean',
           speech: bean.speechTimer > 0 ? bean.speech : '',
-          color: currentZone === 'captain' ? '#f8fafc' : '#0f172a',
+          color: darkZone ? '#f8fafc' : '#0f172a',
           facing: bean.facing,
           flying: powers.flying && !bean.onGround
         });
